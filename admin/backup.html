@@ -36,26 +36,25 @@
 <script>
 const COLLECTIONS_TO_BACKUP = [
   'admins','cashiers','customers','users','delivery_agents','delivery_lookup','trader_lookup',
-  'products','categories','brands',
-  'branches','branch_inventory','transfers',
-  'cart','wishlist','orders','invoices','invoice_archives','manual_sales','cashier_sales',
-  'suppliers','purchases','cashbox','daily_sales','financial_notifications','expenses','salaries','damages',
-  'notifications','customer_notifications','admin_notifications',
-  'activityLog','barcode_scans',
+  'products','categories','brands','branches','branch_inventory','inventory_snapshots','transfers','transfer_requests',
+  'cart','wishlist','orders','invoices','invoice_archives','manual_sales','cashier_sales','returns',
+  'suppliers','purchases','cashbox','daily_sales','financial_notifications','expenses','salaries',
+  'salary_payments','employees','damages','supplier_returns_pending','installment_plans','daily_closes',
+  'notifications','customer_notifications','admin_notifications','activityLog','barcode_scans','whatsapp_outbox',
   'quotes','news','ads','slider','custom_sections','site_content','public_stats','shipping_rates',
   'privacy_sections','shipping_sections','exchange_sections','terms_sections','faq_sections',
-  'privacy_meta','shipping_meta','exchange_meta','terms_meta','faq_meta',
-  'support_tickets','delivery_collections','registration_requests',
-  'cardoona_invoices','cardoona_extractions','partners'
+  'privacy_meta','shipping_meta','exchange_meta','terms_meta','faq_meta','upload_stats','about','welcome',
+  'support_tickets','delivery_collections','registration_requests','cardoona_invoices','cardoona_extractions','partners'
 ];
 
-let backupData = {};
-let totalCollections = COLLECTIONS_TO_BACKUP.length;
-let currentIndex = 0;
+let backupRunning = false;
 
-function log(msg, color='#22c55e') {
+function log(msg, color = '#22c55e') {
   const el = document.getElementById('log');
-  el.innerHTML += `<div style="color:${color}">${msg}</div>`;
+  const line = document.createElement('div');
+  line.style.color = color;
+  line.textContent = msg;
+  el.appendChild(line);
   el.scrollTop = el.scrollHeight;
 }
 
@@ -65,61 +64,117 @@ function updateBar(percent) {
   bar.textContent = percent + '%';
 }
 
+function isAuthorizedBackupUser() {
+  if (typeof getCurrentUser !== 'function') return false;
+  const user = getCurrentUser();
+  return !!(user && user.type === 'admin' && user.data && user.data.role === 'super');
+}
+
+function cleanFirestoreValue(value) {
+  if (value == null || typeof value !== 'object') return value;
+  if (typeof value.toDate === 'function') return { __ts: value.toDate().toISOString() };
+  if (typeof value.path === 'string' && value.firestore) return { __ref: value.path };
+  if (Array.isArray(value)) return value.map(cleanFirestoreValue);
+  const clean = {};
+  Object.entries(value).forEach(([key, nested]) => {
+    clean[key] = cleanFirestoreValue(nested);
+  });
+  return clean;
+}
+
 async function startBackup() {
+  if (backupRunning) return;
+  if (!isAuthorizedBackupUser() || typeof protectSuperAdminPage !== 'function' || !protectSuperAdminPage()) {
+    log('⛔ النسخ الاحتياطي متاح للسوبر أدمن فقط.', '#ef4444');
+    return;
+  }
+  if (!window.db) {
+    log('❌ اتصال قاعدة البيانات غير متاح.', '#ef4444');
+    return;
+  }
+
+  backupRunning = true;
   const btn = document.getElementById('startBtn');
   btn.disabled = true;
   btn.textContent = 'جاري النسخ...';
+  document.getElementById('log').textContent = '';
+  updateBar(0);
 
-  log(`🕐 بدء Backup — ${new Date().toLocaleString('ar-EG')}`, '#c9a84c');
-  backupData = { _meta: { exportedAt: new Date().toISOString(), version: '17.1' } };
-
-  for (let i = 0; i < COLLECTIONS_TO_BACKUP.length; i++) {
-    const name = COLLECTIONS_TO_BACKUP[i];
-    try {
-      log(`📂 ${name}...`, '#94a3b8');
-      const snap = await db.collection(name).get();
-      backupData[name] = [];
-      snap.forEach(doc => {
-        const data = doc.data();
-        // تحويل Timestamps لسلاسل
-        const clean = {};
-        for (const [k, v] of Object.entries(data)) {
-          if (v && typeof v === 'object' && v.toDate) {
-            clean[k] = { __ts: v.toDate().toISOString() };
-          } else {
-            clean[k] = v;
-          }
-        }
-        backupData[name].push({ _id: doc.id, ...clean });
-      });
-      log(`✅ ${name} (${snap.size} وثيقة)`, '#22c55e');
-    } catch (err) {
-      log(`⚠️ ${name} — ${err.code || err.message}`, '#f59e0b');
-      backupData[name] = { error: err.message };
+  const backupData = {
+    _meta: {
+      exportedAt: new Date().toISOString(),
+      constitution: '18.1',
+      formatVersion: '1.0',
+      collections: COLLECTIONS_TO_BACKUP.length
     }
-    currentIndex++;
-    updateBar(Math.round((currentIndex / totalCollections) * 100));
+  };
+  const failures = [];
+
+  try {
+    log(`🕐 بدء النسخ — ${new Date().toLocaleString('ar-EG')}`, '#c9a84c');
+    for (let i = 0; i < COLLECTIONS_TO_BACKUP.length; i++) {
+      const name = COLLECTIONS_TO_BACKUP[i];
+      log(`📂 ${name}...`, '#94a3b8');
+      try {
+        const snap = await window.db.collection(name).get();
+        backupData[name] = snap.docs.map(doc => ({
+          _id: doc.id,
+          ...cleanFirestoreValue(doc.data())
+        }));
+        log(`✅ ${name} (${snap.size} وثيقة)`);
+      } catch (error) {
+        failures.push({ collection: name, message: error.message || String(error) });
+        log(`❌ فشل تصدير ${name}: ${error.code || error.message}`, '#ef4444');
+      }
+      updateBar(Math.round(((i + 1) / COLLECTIONS_TO_BACKUP.length) * 100));
+    }
+
+    if (failures.length) {
+      backupData._meta.status = 'incomplete';
+      backupData._meta.failedCollections = failures;
+      log(`⛔ لم يتم تنزيل نسخة ناقصة. فشل ${failures.length} من ${COLLECTIONS_TO_BACKUP.length} مجموعة.`, '#ef4444');
+      log('راجع صلاحيات Firestore ثم أعد المحاولة.', '#f59e0b');
+      return;
+    }
+
+    backupData._meta.status = 'complete';
+    const json = JSON.stringify(backupData, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const filename = `gomla_backup_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', '#c9a84c');
+    log(`✅ اكتمل النسخ بنجاح: ${filename}`);
+    log(`📊 الحجم: ${(json.length / 1024 / 1024).toFixed(2)} MB`, '#c9a84c');
+  } catch (error) {
+    console.error('Backup failed:', error);
+    log(`❌ توقف النسخ: ${error.message || error}`, '#ef4444');
+  } finally {
+    backupRunning = false;
+    btn.disabled = false;
+    btn.textContent = 'بدء Backup كامل';
   }
-
-  // تنزيل
-  const json = JSON.stringify(backupData, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const filename = `gomla_backup_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-
-  log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '#c9a84c');
-  log(`✅ Backup مكتمل: ${filename}`, '#22c55e');
-  log(`📊 الحجم: ${(json.length / 1024 / 1024).toFixed(2)} MB`, '#c9a84c');
-  log(`💡 احفظ الملف في مكان آمن — في Google Drive أو Dropbox`, '#f59e0b');
-
-  btn.disabled = false;
-  btn.textContent = '✅ تم — أعد التحميل لنسخة جديدة';
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('startBtn');
+  const allowed = isAuthorizedBackupUser() &&
+    typeof protectSuperAdminPage === 'function' &&
+    protectSuperAdminPage();
+  if (!allowed) {
+    btn.disabled = true;
+    log('⛔ هذه الصفحة مخصصة للسوبر أدمن فقط.', '#ef4444');
+  } else {
+    log('جاهز للبدء — النسخ متاح للسوبر أدمن فقط.');
+  }
+});
 </script>
 </body>
 </html>
