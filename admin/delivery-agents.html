@@ -1969,22 +1969,26 @@
       if (!confirm(`هل تريد ${action} الموصل "${a.name}"؟`)) return;
 
       try {
-        await db.collection('delivery_agents').doc(agentId).update({
+        // تغيير حالة المندوب ومرآة تسجيل الدخول في Batch واحدة.
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+        const batch = db.batch();
+
+        batch.update(db.collection('delivery_agents').doc(agentId), {
           active: newActive,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          disabledAt: newActive ? null : firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: now,
+          disabledAt: newActive ? null : now,
           disabledReason: newActive ? '' : 'معطل بواسطة الإدارة'
         });
 
-        // حدّث delivery_lookup كمان
         if (a.code) {
-          try {
-            await db.collection('delivery_lookup').doc(a.code).update({
-              active: newActive,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-          } catch (e) { console.warn('lookup update failed:', e); }
+          batch.set(db.collection('delivery_lookup').doc(a.code), {
+            deliveryAgentId: agentId,
+            active: newActive,
+            updatedAt: now
+          }, { merge: true });
         }
+
+        await batch.commit();
 
         if (typeof logActivity === 'function') {
           logActivity(`${action} موصل`, `${a.name} - ${a.code}`);
@@ -2029,7 +2033,7 @@
                   سيتم حذف:
                 </p>
                 <ul style="list-style:none;padding:0;margin:12px 0;font-size:0.82rem;color:var(--gray-600);text-align:right;display:inline-block;">
-                  <li style="padding:3px 0;"><i class="fas fa-times-circle" style="color:#dc2626;"></i> حساب Firebase Auth</li>
+                  <li style="padding:3px 0;"><i class="fas fa-info-circle" style="color:#d97706;"></i> سجل الدخول في Firebase Auth لا يُحذف من المتصفح تلقائيًا</li>
                   <li style="padding:3px 0;"><i class="fas fa-times-circle" style="color:#dc2626;"></i> بيانات delivery_agents</li>
                   <li style="padding:3px 0;"><i class="fas fa-times-circle" style="color:#dc2626;"></i> delivery_lookup</li>
                 </ul>
@@ -2082,18 +2086,17 @@
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحذف...';
 
       try {
-        // 1) احذف من Firestore
-        await db.collection('delivery_agents').doc(_deleteId).delete();
+        // حذف السجل الأساسي ومرآة البحث في Batch واحدة.
+        // حذف مستخدم Firebase Authentication يحتاج إجراءً إداريًا آمنًا
+        // ولا يمكن تنفيذه من واجهة المتصفح الحالية.
+        const batch = db.batch();
+        batch.delete(db.collection('delivery_agents').doc(_deleteId));
 
         if (a.code) {
-          try {
-            await db.collection('delivery_lookup').doc(a.code).delete();
-          } catch (e) { console.warn('lookup delete failed:', e); }
+          batch.delete(db.collection('delivery_lookup').doc(a.code));
         }
 
-        // 2) حاول تحذف من Firebase Auth (لو الأدمن عنده صلاحية)
-        // ملاحظة: حذف مستخدم من Auth يحتاج Cloud Function أو Admin SDK
-        // هنا نكتفي بحذف البيانات من Firestore
+        await batch.commit();
 
         if (typeof logActivity === 'function') {
           logActivity('حذف موصل', `${a.name} - ${a.code}`);
