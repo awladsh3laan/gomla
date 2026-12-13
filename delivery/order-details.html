@@ -12,7 +12,7 @@
 
   <style>
     /* ============================================================
-       🚚 تفاصيل الأوردر - v1.0
+       🚚 تفاصيل الأوردر - v1.1
        ============================================================ */
     :root {
       --del-green-1: #064e3b;
@@ -734,6 +734,8 @@
       font-weight: 700;
     }
 
+    .od-field-hint { display:block; margin-top:6px; color:var(--gray-500); font-size:.75rem; line-height:1.6; }
+
     .od-modal-note {
       display: flex;
       gap: 8px;
@@ -1371,45 +1373,35 @@
     }
 
     // ============================================================
-    // 📦 استلام الأوردر
+    // 📦 استلام الأوردر — يستخدم نفس المعاملة المركزية بلوحة المندوب
     // ============================================================
     async function pickUpOrder() {
-      if (!confirm('هل استلمت الأوردر من المخزن؟')) return;
+      if (!_order || !confirm('هل استلمت الأوردر من المخزن؟')) return;
 
       try {
-        await db.collection('orders').doc(_orderId).update({
-          deliveryStatus: 'picked_up',
-          deliveryAgentId: _agentId,
-          deliveryAgentName: _agent.name || '',
-          deliveryAgentPhone: _agent.phone || '',
-          pickedUpAt: firebase.firestore.FieldValue.serverTimestamp(),
-          status: 'shipped',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        const result = await processDeliveryOrderTransition({
+          orderId: _orderId,
+          agentId: _agentId,
+          action: 'pickup'
         });
 
-        // تحديث إحصائيات الموصل
-        try {
-          await db.collection('delivery_agents').doc(_agentId).update({
-            pendingOrdersCount: firebase.firestore.FieldValue.increment(1),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        } catch (e) { console.warn('agent stats update failed:', e); }
-
-        showToast('تم استلام الأوردر', 'success');
-
+        _agent = { ..._agent, ...result.agentStats };
+        _order = { ..._order, ...result.orderData };
+        showToast('تم استلام الأوردر بنجاح', 'success');
+        renderOrder();
       } catch (err) {
         console.error('pickUpOrder error:', err);
-        showToast('فشل التحديث', 'error');
+        showToast(err.message || 'تعذر استلام الأوردر', 'error');
       }
     }
 
     // ============================================================
-    // 💰 Modal تحصيل المبلغ
+    // 💰 نافذة تحصيل المبلغ
     // ============================================================
     function openCollectModal() {
       if (!_order) return;
 
-      const totalAmount = _order.grandTotal || _order.total || 0;
+      const totalAmount = Number(_order.grandTotal || _order.total || 0);
       const orderNum = _orderId.slice(-8).toUpperCase();
 
       const modalHtml = `
@@ -1422,26 +1414,48 @@
               <h3>تحصيل المبلغ</h3>
               <p>#${orderNum}</p>
             </div>
+
             <div class="od-modal-body">
               <div class="od-modal-amount-box">
                 <div class="label">المبلغ المطلوب تحصيله</div>
-                <div class="amount">${totalAmount.toFixed(0)} <small>ج.م</small></div>
+                <div class="amount">${totalAmount.toFixed(2)} <small>ج.م</small></div>
               </div>
 
               <div class="form-group">
-                <label><i class="fas fa-money-bill-wave"></i> المبلغ المُحصَّل فعلياً</label>
-                <input type="number" id="collectInput" class="amount-input" 
-                       min="0" step="1" max="${totalAmount}"
-                       value="${totalAmount.toFixed(0)}" inputmode="numeric">
+                <label for="collectInput"><i class="fas fa-money-bill-wave"></i> المبلغ المُحصَّل فعلياً</label>
+                <input
+                  type="number"
+                  id="collectInput"
+                  class="amount-input"
+                  min="0"
+                  step="0.01"
+                  max="${totalAmount}"
+                  value="${totalAmount.toFixed(2)}"
+                  inputmode="decimal"
+                  oninput="toggleCollectionReason()"
+                >
+              </div>
+
+              <!-- يظهر سبب النقص فقط عند تحصيل مبلغ أقل من إجمالي الطلب. -->
+              <div class="form-group" id="collectReasonGroup" style="display:none;">
+                <label for="collectReasonInput"><i class="fas fa-comment-alt"></i> سبب نقص التحصيل</label>
+                <textarea
+                  id="collectReasonInput"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="اكتب سبب عدم تحصيل كامل المبلغ..."
+                ></textarea>
+                <small class="od-field-hint">سبب النقص سيُحفظ في الطلب وسجل التحصيل.</small>
               </div>
 
               <div class="od-modal-note info">
                 <i class="fas fa-info-circle"></i>
                 <div>
-                  <strong>ملاحظة:</strong> يمكنك تحصيل المبلغ كاملاً أو أقل. لو حصّلت أقل، اتأكد إنك كتبت السبب في ملاحظات الأوردر.
+                  <strong>تنبيه:</strong> التحصيل الأقل من الإجمالي يحتاج سببًا واضحًا قبل التأكيد.
                 </div>
               </div>
             </div>
+
             <div class="od-modal-actions">
               <button class="btn btn-cancel" onclick="closeModal('collectModal')">
                 <i class="fas fa-times"></i>
@@ -1458,185 +1472,167 @@
 
       const existing = document.getElementById('collectModal');
       if (existing) existing.remove();
+
       document.body.insertAdjacentHTML('beforeend', modalHtml);
       document.body.style.overflow = 'hidden';
+      toggleCollectionReason();
     }
 
+    /**
+     * يعرض حقل سبب النقص عند اختلاف المبلغ المحصل عن إجمالي الطلب.
+     * يتم تكرار التحقق داخل Firestore Transaction لحماية البيانات من التلاعب.
+     */
+    function toggleCollectionReason() {
+      const input = document.getElementById('collectInput');
+      const reasonGroup = document.getElementById('collectReasonGroup');
+
+      if (!input || !reasonGroup || !_order) return;
+
+      const totalAmount = Number(_order.grandTotal || _order.total || 0);
+      const collectedAmount = Number(input.value);
+      const isShortCollection =
+        Number.isFinite(collectedAmount) && collectedAmount < totalAmount;
+
+      reasonGroup.style.display = isShortCollection ? 'block' : 'none';
+    }
+
+    /**
+     * تسجيل التحصيل الذري:
+     * الطلب + سجل التحصيل الثابت + رصيد المندوب + إحصاءاته.
+     * الإشعار وسجل النشاط لا ينفذان إلا بعد نجاح المعاملة.
+     */
     async function confirmCollect() {
       if (!_order) return;
 
       const input = document.getElementById('collectInput');
-      const collected = parseFloat(input.value) || 0;
-      const totalAmount = _order.grandTotal || _order.total || 0;
-
-      if (collected < 0) {
-        showToast('ادخل مبلغ صحيح', 'warning');
-        return;
-      }
-      if (collected > totalAmount) {
-        showToast(`المبلغ أكبر من الإجمالي (${totalAmount} ج.م)`, 'warning');
-        return;
-      }
-
+      const reasonInput = document.getElementById('collectReasonInput');
       const btn = document.getElementById('collectConfirmBtn');
+
+      const rawAmount = input.value.trim();
+      const collected = Number(rawAmount);
+      const totalAmount = Number(_order.grandTotal || _order.total || 0);
+      const collectionNotes = reasonInput.value.trim();
+
+      if (rawAmount === '' || !Number.isFinite(collected) || collected < 0) {
+        showToast('أدخل مبلغ التحصيل بصورة صحيحة', 'warning');
+        input.focus();
+        return;
+      }
+
+      if (collected > totalAmount) {
+        showToast('المبلغ أكبر من إجمالي الطلب', 'warning');
+        input.focus();
+        return;
+      }
+
+      if (collected < totalAmount && !collectionNotes) {
+        showToast('اكتب سبب نقص التحصيل أولاً', 'warning');
+        reasonInput.focus();
+        return;
+      }
+
+      const orderSnapshot = { ..._order };
+
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التنفيذ...';
 
       try {
-        // 1) تحديث الأوردر
-        await db.collection('orders').doc(_orderId).update({
-          deliveryStatus: 'delivered',
-          deliveredAt: firebase.firestore.FieldValue.serverTimestamp(),
-          status: 'delivered',
-          cashCollected: collected,
-          cashCollectedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          paid: collected,
-          remaining: totalAmount - collected,
-          paymentStatus: collected >= totalAmount ? 'paid' : 'partial',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-
-        // 2) تسجيل تحصيل
-        await db.collection('delivery_collections').add({
-          deliveryAgentId: _agentId,
-          deliveryAgentName: _agent.name || '',
+        const result = await processDeliveryOrderTransition({
           orderId: _orderId,
-          orderNumber: '#' + _orderId.slice(-8).toUpperCase(),
-          amount: collected,
-          type: 'collect',
-          method: _order.paymentMethod || 'cash',
-          status: 'confirmed',
-          notes: '',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          agentId: _agentId,
+          action: 'collect',
+          collectedAmount: collected,
+          collectionNotes
         });
 
-        // 3) تحديث رصيد الموصل
-        const userRef = db.collection('delivery_agents').doc(_agentId);
-        const userDoc = await userRef.get();
+        _agent = { ..._agent, ...result.agentStats };
+        _order = {
+          ..._order,
+          ...result.orderData,
+          cashCollected: collected,
+          remaining: result.shortfall,
+          paymentStatus: result.shortfall > 0 ? 'partial' : 'paid',
+          deliveryCollectionNotes: collectionNotes
+        };
 
-        if (userDoc.exists) {
-          const agentData = userDoc.data();
-          const newCash = (agentData.currentCashOnHand || 0) + collected;
-          const newDelivered = (agentData.totalDelivered || 0) + 1;
-          const newCollected = (agentData.totalCollected || 0) + collected;
-          const newPending = Math.max(0, (agentData.pendingOrdersCount || 0) - 1);
-
-          await userRef.update({
-            currentCashOnHand: newCash,
-            totalDelivered: newDelivered,
-            totalCollected: newCollected,
-            pendingOrdersCount: newPending,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-
-          _agent.currentCashOnHand = newCash;
-          _agent.totalDelivered = newDelivered;
-          _agent.totalCollected = newCollected;
-          localStorage.setItem('deliveryData', JSON.stringify(_agent));
-
-          if (_agent.code) {
-            try {
-              await db.collection('delivery_lookup').doc(_agent.code).update({
-                currentCashOnHand: newCash,
-                totalDelivered: newDelivered,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-            } catch (e) {}
-          }
-        }
-
-        // 4) إشعار للعميل
-        if (_order.customerId) {
+        if (orderSnapshot.customerId) {
           try {
             await db.collection('customer_notifications').add({
-              userId: _order.customerId,
+              userId: orderSnapshot.customerId,
               type: 'order_delivered',
               title: 'تم تسليم طلبك',
-              body: `تم تسليم الأوردر #${_orderId.slice(-8).toUpperCase()} بنجاح. شكراً لثقتك.`,
+              body: 'تم تسليم الأوردر #' + _orderId.slice(-8).toUpperCase() + ' بنجاح.',
               read: false,
               createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-          } catch (e) {}
+          } catch (notificationError) {
+            console.warn('تعذر إرسال إشعار التسليم:', notificationError);
+          }
         }
 
-        // 5) log activity
         if (typeof logActivity === 'function') {
-          logActivity('تسليم أوردر', `#${_orderId.slice(-8).toUpperCase()} - ${collected} ج.م`);
+          logActivity(
+            'تسليم أوردر',
+            '#' + _orderId.slice(-8).toUpperCase() + ' - تحصيل ' + collected + ' ج.م'
+          );
         }
 
-        showToast('تم التسليم والتحصيل بنجاح', 'success');
-        closeModal('collectModal');
+        showToast(
+          result.shortfall > 0
+            ? 'تم التسليم وتسجيل التحصيل الجزئي وسبب النقص'
+            : 'تم التسليم والتحصيل بنجاح',
+          'success'
+        );
 
+        closeModal('collectModal');
+        renderOrder();
       } catch (err) {
         console.error('confirmCollect error:', err);
-        showToast('فشل التنفيذ', 'error');
+        showToast(err.message || 'فشل تنفيذ التحصيل', 'error');
+      } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-check"></i> تأكيد التسليم والتحصيل';
       }
     }
 
     // ============================================================
-    // ✅ تسليم بدون تحصيل (دفع مسبق)
+    // ✅ تسليم الطلب المدفوع مسبقًا دون تحصيل نقدي
     // ============================================================
     async function deliverWithoutCash() {
-      if (!_order) return;
-      if (!confirm('هل تم تسليم الأوردر للعميل؟ (دفع مسبق)')) return;
+      if (!_order || !confirm('هل تم تسليم الأوردر للعميل؟ (دفع مسبق)')) return;
+
+      const orderSnapshot = { ..._order };
 
       try {
-        await db.collection('orders').doc(_orderId).update({
-          deliveryStatus: 'delivered',
-          deliveredAt: firebase.firestore.FieldValue.serverTimestamp(),
-          status: 'delivered',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        const result = await processDeliveryOrderTransition({
+          orderId: _orderId,
+          agentId: _agentId,
+          action: 'deliver_without_cash'
         });
 
-        // تحديث إحصائيات الموصل
-        const userRef = db.collection('delivery_agents').doc(_agentId);
-        const userDoc = await userRef.get();
+        _agent = { ..._agent, ...result.agentStats };
+        _order = { ..._order, ...result.orderData };
 
-        if (userDoc.exists) {
-          const agentData = userDoc.data();
-          const newDelivered = (agentData.totalDelivered || 0) + 1;
-          const newPending = Math.max(0, (agentData.pendingOrdersCount || 0) - 1);
-
-          await userRef.update({
-            totalDelivered: newDelivered,
-            pendingOrdersCount: newPending,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-
-          _agent.totalDelivered = newDelivered;
-          localStorage.setItem('deliveryData', JSON.stringify(_agent));
-
-          if (_agent.code) {
-            try {
-              await db.collection('delivery_lookup').doc(_agent.code).update({
-                totalDelivered: newDelivered,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-            } catch (e) {}
-          }
-        }
-
-        // إشعار للعميل
-        if (_order.customerId) {
+        if (orderSnapshot.customerId) {
           try {
             await db.collection('customer_notifications').add({
-              userId: _order.customerId,
+              userId: orderSnapshot.customerId,
               type: 'order_delivered',
               title: 'تم تسليم طلبك',
-              body: `تم تسليم الأوردر #${_orderId.slice(-8).toUpperCase()} بنجاح.`,
+              body: 'تم تسليم الأوردر #' + _orderId.slice(-8).toUpperCase() + ' بنجاح.',
               read: false,
               createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-          } catch (e) {}
+          } catch (notificationError) {
+            console.warn('تعذر إرسال إشعار التسليم:', notificationError);
+          }
         }
 
-        showToast('تم التسليم بنجاح', 'success');
-
+        showToast('تم التسليم بنجاح دون إضافة نقدية للمندوب', 'success');
+        renderOrder();
       } catch (err) {
         console.error('deliverWithoutCash error:', err);
-        showToast('فشل التحديث', 'error');
+        showToast(err.message || 'فشل تحديث حالة التسليم', 'error');
       }
     }
 
@@ -1708,10 +1704,14 @@
       document.body.style.overflow = 'hidden';
     }
 
+    /**
+     * تسجيل فشل التسليم من خلال نفس معاملة الطلب والمندوب.
+     * لا يتم إنقاص عداد الطلبات المعلقة إلا بعد اعتماد الحالة فعليًا.
+     */
     async function confirmFail() {
       if (!_order) return;
 
-      const reason = document.getElementById('failReasonSelect').value;
+      const reason = document.getElementById('failReasonSelect').value.trim();
       const notes = document.getElementById('failNotes').value.trim();
 
       if (!reason) {
@@ -1724,33 +1724,31 @@
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التنفيذ...';
 
       try {
-        await db.collection('orders').doc(_orderId).update({
-          deliveryStatus: 'failed',
+        const result = await processDeliveryOrderTransition({
+          orderId: _orderId,
+          agentId: _agentId,
+          action: 'fail',
           failedReason: reason,
-          deliveryNotes: notes || '',
-          status: 'cancelled',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          deliveryNotes: notes
         });
 
-        // تحديث pending count
-        try {
-          await db.collection('delivery_agents').doc(_agentId).update({
-            pendingOrdersCount: firebase.firestore.FieldValue.increment(-1),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        } catch (e) {}
+        _agent = { ..._agent, ...result.agentStats };
+        _order = { ..._order, ...result.orderData, failedReason: reason, deliveryNotes: notes };
 
-        // log activity
         if (typeof logActivity === 'function') {
-          logActivity('فشل تسليم أوردر', `#${_orderId.slice(-8).toUpperCase()} - ${reason}`);
+          logActivity(
+            'فشل تسليم أوردر',
+            '#' + _orderId.slice(-8).toUpperCase() + ' - ' + reason
+          );
         }
 
-        showToast('تم تسجيل فشل التسليم', 'success');
+        showToast('تم تسجيل فشل التسليم وإبلاغ النظام بالحالة', 'success');
         closeModal('failModal');
-
+        renderOrder();
       } catch (err) {
         console.error('confirmFail error:', err);
-        showToast('فشل التحديث', 'error');
+        showToast(err.message || 'فشل تسجيل الحالة', 'error');
+      } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-times-circle"></i> تأكيد فشل التسليم';
       }
