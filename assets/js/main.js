@@ -1,9 +1,10 @@
 // ============================================================
-// 🧠 main.js — v8.5 (كامل ومنظم)
+// 🧠 main.js — v8.6 (كامل ومنظم)
 // 📌 الملف الموحد للدوال الأساسية
-// الإصدار: 8.5
+// الإصدار: 8.6
 // آخر تحديث: 2026-12-14
 // Phase 2: transaction-safe 3-hour reservation release; retail cart no longer trusts global stockQuantity.
+// Phase 3: atomic, idempotent delivery transitions and collection ledger.
 // ============================================================
 
 // ============================================================
@@ -2866,6 +2867,321 @@ window.addEventListener('beforeunload', () => {
   } catch {}
 });
 
+
+// ============================================================
+// 🚚 عمليات التوصيل والتحصيل — مصدر موحد وآمن للانتقالات
+// الإصدار: 8.6
+// الغرض: توحيد الاستلام والتسليم والتحصيل ومنع تكرار الأثر المالي.
+// ملاحظة: كل قراءات Firestore تتم قبل أي كتابة داخل المعاملة.
+// ============================================================
+
+/**
+ * ينفذ انتقالًا واحدًا لطلب توصيل داخل Firestore Transaction.
+ *
+ * الإجراءات المدعومة:
+ * - pickup: استلام المندوب للطلب من المخزن.
+ * - collect: تسليم طلب الدفع عند الاستلام مع تسجيل التحصيل.
+ * - deliver_without_cash: تسليم طلب مدفوع مسبقًا دون إضافة نقدية.
+ * - fail: تسجيل تعذر التسليم مع سبب واضح.
+ *
+ * لا تُرسل الإشعارات أو تُحدّث localStorage داخل المعاملة؛
+ * هذه آثار جانبية تتم بعد نجاح Firestore فقط.
+ */
+async function processDeliveryOrderTransition(options) {
+  const settings = options || {};
+  const orderId = String(settings.orderId || '').trim();
+  const agentId = String(settings.agentId || '').trim();
+  const action = String(settings.action || '').trim();
+
+  if (!orderId || !agentId) {
+    throw new Error('بيانات الطلب أو المندوب غير مكتملة.');
+  }
+
+  const allowedActions = ['pickup', 'collect', 'deliver_without_cash', 'fail'];
+  if (!allowedActions.includes(action)) {
+    throw new Error('نوع عملية التوصيل غير معروف.');
+  }
+
+  const orderRef = db.collection('orders').doc(orderId);
+  const agentRef = db.collection('delivery_agents').doc(agentId);
+
+  let result = null;
+
+  await db.runTransaction(async transaction => {
+    // يجب إتمام جميع القراءات قبل أول كتابة في Firestore Transaction.
+    const orderSnapshot = await transaction.get(orderRef);
+    const agentSnapshot = await transaction.get(agentRef);
+
+    if (!orderSnapshot.exists) {
+      throw new Error('الطلب غير موجود أو تم حذفه.');
+    }
+
+    if (!agentSnapshot.exists) {
+      throw new Error('بيانات المندوب غير موجودة.');
+    }
+
+    const orderData = orderSnapshot.data() || {};
+    const agentData = agentSnapshot.data() || {};
+
+    if (agentData.active === false) {
+      throw new Error('حساب المندوب غير نشط، يرجى مراجعة الإدارة.');
+    }
+
+    if (String(orderData.deliveryAgentId || '') !== agentId) {
+      throw new Error('هذا الطلب غير مسند إلى حسابك الحالي.');
+    }
+
+    const currentDeliveryStatus = orderData.deliveryStatus || 'assigned';
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+
+    const lookupCode = String(agentData.code || '').trim();
+    const lookupRef = lookupCode
+      ? db.collection('delivery_lookup').doc(lookupCode)
+      : null;
+
+    // قراءة مرآة المندوب قبل أي كتابة حتى تظل المعاملة صالحة.
+    let lookupSnapshot = null;
+    if (lookupRef) {
+      lookupSnapshot = await transaction.get(lookupRef);
+    }
+
+    const stats = {
+      currentCashOnHand: Number(agentData.currentCashOnHand || 0),
+      totalDelivered: Number(agentData.totalDelivered || 0),
+      totalCollected: Number(agentData.totalCollected || 0),
+      pendingOrdersCount: Number(agentData.pendingOrdersCount || 0)
+    };
+
+    if (action === 'pickup') {
+      if (!['assigned', 'unassigned'].includes(currentDeliveryStatus)) {
+        throw new Error('لا يمكن استلام الطلب بهذه الحالة؛ ربما تم استلامه بالفعل.');
+      }
+
+      stats.pendingOrdersCount += 1;
+
+      transaction.update(orderRef, {
+        deliveryStatus: 'picked_up',
+        deliveryAgentName: agentData.name || '',
+        deliveryAgentPhone: agentData.phone || '',
+        pickedUpAt: now,
+        status: 'shipped',
+        updatedAt: now
+      });
+
+      transaction.update(agentRef, {
+        pendingOrdersCount: stats.pendingOrdersCount,
+        updatedAt: now
+      });
+
+      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
+        transaction.update(lookupRef, {
+          updatedAt: now
+        });
+      }
+
+      result = {
+        action,
+        orderId,
+        agentStats: stats,
+        orderData: { ...orderData, deliveryStatus: 'picked_up', status: 'shipped' }
+      };
+      return;
+    }
+
+    if (currentDeliveryStatus !== 'picked_up') {
+      throw new Error('لا يمكن إتمام العملية؛ يجب أن يكون الطلب مستلمًا وجاري توصيله.');
+    }
+
+    if (action === 'collect') {
+      const totalAmount = Number(orderData.grandTotal ?? orderData.total ?? 0);
+      const collectedAmount = Number(settings.collectedAmount);
+
+      if (!Number.isFinite(totalAmount) || totalAmount < 0) {
+        throw new Error('إجمالي الطلب غير صالح.');
+      }
+
+      if (!Number.isFinite(collectedAmount) || collectedAmount < 0) {
+        throw new Error('أدخل مبلغ التحصيل بصورة صحيحة.');
+      }
+
+      if (collectedAmount > totalAmount) {
+        throw new Error('المبلغ المحصل أكبر من إجمالي الطلب.');
+      }
+
+      if ((orderData.paymentMethod || 'cash') !== 'cash') {
+        throw new Error('هذا الطلب ليس من طلبات الدفع عند الاستلام.');
+      }
+
+      const shortfall = Math.max(0, totalAmount - collectedAmount);
+      const collectionNotes = String(settings.collectionNotes || '').trim();
+
+      if (shortfall > 0 && !collectionNotes) {
+        throw new Error('سبب نقص التحصيل مطلوب قبل تأكيد التسليم.');
+      }
+
+      // معرف ثابت للعملية: إعادة المحاولة لا تنشئ سجل تحصيل ثانيًا.
+      const collectionRef = db.collection('delivery_collections').doc('delivery_collect_' + orderId);
+      const collectionSnapshot = await transaction.get(collectionRef);
+
+      if (collectionSnapshot.exists) {
+        throw new Error('تم تسجيل تحصيل هذا الطلب من قبل؛ لا يمكن تكراره.');
+      }
+
+      stats.currentCashOnHand += collectedAmount;
+      stats.totalCollected += collectedAmount;
+      stats.totalDelivered += 1;
+      stats.pendingOrdersCount = Math.max(0, stats.pendingOrdersCount - 1);
+
+      transaction.update(orderRef, {
+        deliveryStatus: 'delivered',
+        deliveredAt: now,
+        status: 'delivered',
+        cashCollected: collectedAmount,
+        cashCollectedAt: now,
+        paid: collectedAmount,
+        remaining: shortfall,
+        paymentStatus: shortfall > 0 ? 'partial' : 'paid',
+        deliveryCollectionId: collectionRef.id,
+        deliveryCollectionNotes: collectionNotes,
+        deliveryCollectionShortfall: shortfall,
+        updatedAt: now
+      });
+
+      transaction.create(collectionRef, {
+        deliveryAgentId: agentId,
+        deliveryAgentName: agentData.name || '',
+        orderId,
+        orderNumber: '#' + orderId.slice(-8).toUpperCase(),
+        amount: collectedAmount,
+        orderTotal: totalAmount,
+        remaining: shortfall,
+        type: 'collect',
+        method: orderData.paymentMethod || 'cash',
+        status: 'confirmed',
+        notes: collectionNotes,
+        createdAt: now
+      });
+
+      transaction.update(agentRef, {
+        currentCashOnHand: stats.currentCashOnHand,
+        totalDelivered: stats.totalDelivered,
+        totalCollected: stats.totalCollected,
+        pendingOrdersCount: stats.pendingOrdersCount,
+        updatedAt: now
+      });
+
+      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
+        transaction.update(lookupRef, {
+          currentCashOnHand: stats.currentCashOnHand,
+          totalDelivered: stats.totalDelivered,
+          updatedAt: now
+        });
+      }
+
+      result = {
+        action,
+        orderId,
+        collectionId: collectionRef.id,
+        collectedAmount,
+        shortfall,
+        agentStats: stats,
+        orderData: { ...orderData, deliveryStatus: 'delivered', status: 'delivered' }
+      };
+      return;
+    }
+
+    if (action === 'deliver_without_cash') {
+      if ((orderData.paymentMethod || 'cash') === 'cash') {
+        throw new Error('طلب الدفع عند الاستلام يحتاج إلى تسجيل التحصيل.');
+      }
+
+      // الدفع المسبق لا يزيد النقدية ولا ينشئ سجل تحصيل نقدي.
+      stats.totalDelivered += 1;
+      stats.pendingOrdersCount = Math.max(0, stats.pendingOrdersCount - 1);
+
+      transaction.update(orderRef, {
+        deliveryStatus: 'delivered',
+        deliveredAt: now,
+        status: 'delivered',
+        updatedAt: now
+      });
+
+      transaction.update(agentRef, {
+        totalDelivered: stats.totalDelivered,
+        pendingOrdersCount: stats.pendingOrdersCount,
+        updatedAt: now
+      });
+
+      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
+        transaction.update(lookupRef, {
+          totalDelivered: stats.totalDelivered,
+          updatedAt: now
+        });
+      }
+
+      result = {
+        action,
+        orderId,
+        agentStats: stats,
+        orderData: { ...orderData, deliveryStatus: 'delivered', status: 'delivered' }
+      };
+      return;
+    }
+
+    if (action === 'fail') {
+      const reason = String(settings.failedReason || '').trim();
+      const notes = String(settings.deliveryNotes || '').trim();
+
+      if (!reason) {
+        throw new Error('سبب فشل التسليم مطلوب.');
+      }
+
+      stats.pendingOrdersCount = Math.max(0, stats.pendingOrdersCount - 1);
+
+      transaction.update(orderRef, {
+        deliveryStatus: 'failed',
+        failedReason: reason,
+        deliveryNotes: notes,
+        status: 'cancelled',
+        updatedAt: now
+      });
+
+      transaction.update(agentRef, {
+        pendingOrdersCount: stats.pendingOrdersCount,
+        updatedAt: now
+      });
+
+      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
+        transaction.update(lookupRef, {
+          updatedAt: now
+        });
+      }
+
+      result = {
+        action,
+        orderId,
+        agentStats: stats,
+        orderData: { ...orderData, deliveryStatus: 'failed', status: 'cancelled' }
+      };
+    }
+  });
+
+  // تحديث بيانات الجلسة بعد نجاح المعاملة فقط.
+  if (result && result.agentStats) {
+    try {
+      const storedDeliveryData = JSON.parse(localStorage.getItem('deliveryData') || '{}');
+      localStorage.setItem(
+        'deliveryData',
+        JSON.stringify({ ...storedDeliveryData, ...result.agentStats })
+      );
+    } catch (storageError) {
+      console.warn('تعذر تحديث بيانات المندوب المحلية بعد نجاح العملية:', storageError);
+    }
+  }
+
+  return result;
+}
+
 // ============================================================
 // 🌐 تصدير الدوال
 // ============================================================
@@ -2896,6 +3212,7 @@ window.protectDeliveryPage = protectDeliveryPage;
 window.getRoleArabicName = getRoleArabicName;
 window.logoutUser = logoutUser;
 window.showToast = showToast;
+window.processDeliveryOrderTransition = processDeliveryOrderTransition;
 
 window.formatDate = formatDate;
 window.formatDateTime = formatDateTime;
