@@ -1530,37 +1530,79 @@
         }
 
         if (_editingId) {
-          // === تعديل ===
+          // === تعديل بيانات المندوب ===
+          // نحدّث السجل الأساسي ومرآة تسجيل الدخول في Batch واحدة.
           btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
-          await db.collection('delivery_agents').doc(_editingId).update({
-            name, phone, phone2: phone2 || '',
-            area, vehicle, vehicleNumber: vehicleNumber || '',
+
+          const currentAgent = _allAgents.find(agent => agent.id === _editingId);
+          if (!currentAgent) {
+            throw new Error('تعذر العثور على بيانات المندوب المطلوب تعديلها.');
+          }
+
+          const now = firebase.firestore.FieldValue.serverTimestamp();
+          const batch = db.batch();
+          const agentRef = db.collection('delivery_agents').doc(_editingId);
+
+          batch.update(agentRef, {
+            name,
+            phone,
+            phone2: phone2 || '',
+            area,
+            vehicle,
+            vehicleNumber: vehicleNumber || '',
             avatar: avatarUrl,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: now,
             updatedBy: _adminId
           });
 
-          showToast('تم حفظ التعديلات', 'success');
+          if (currentAgent.code) {
+            const lookupRef = db.collection('delivery_lookup').doc(currentAgent.code);
+
+            batch.set(lookupRef, {
+              deliveryAgentId: _editingId,
+              authEmail: currentAgent.email || '',
+              name,
+              phone,
+              area,
+              vehicle,
+              code: currentAgent.code,
+              role: 'delivery',
+              type: 'delivery',
+              avatar: avatarUrl,
+              active: currentAgent.active !== false,
+              currentCashOnHand: Number(currentAgent.currentCashOnHand || 0),
+              totalDelivered: Number(currentAgent.totalDelivered || 0),
+              updatedAt: now
+            }, { merge: true });
+          }
+
+          await batch.commit();
+
+          showToast('تم حفظ التعديلات ومزامنة بيانات الدخول', 'success');
           closeModal('editModal');
         } else {
-          // === إضافة ===
+          // === إضافة مندوب جديد ===
           btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري توليد الكود...';
-          const code = generateDeliveryCode();
-          const email = generateDeliveryEmail(code);
 
-          // تحقق من عدم وجود الكود مسبقاً
-          const checkDoc = await db.collection('delivery_lookup').doc(code).get();
-          if (checkDoc.exists) {
-            // جرب كود تاني
-            let attempts = 0;
-            let finalCode = code;
-            while (checkDoc.exists && attempts < 5) {
-              finalCode = generateDeliveryCode();
-              const c = await db.collection('delivery_lookup').doc(finalCode).get();
-              if (!c.exists) break;
-              attempts++;
+          // نضمن أن الكود غير مستخدم قبل إنشاء حساب Firebase Auth.
+          let code = '';
+          for (let attempt = 0; attempt < 10; attempt++) {
+            const candidateCode = generateDeliveryCode();
+            const candidateSnapshot = await db.collection('delivery_lookup')
+              .doc(candidateCode)
+              .get();
+
+            if (!candidateSnapshot.exists) {
+              code = candidateCode;
+              break;
             }
           }
+
+          if (!code) {
+            throw new Error('تعذر توليد كود دخول فريد بعد عدة محاولات.');
+          }
+
+          const email = generateDeliveryEmail(code);
 
           // 2) أنشئ Firebase Auth (Secondary App)
           btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري إنشاء الحساب...';
@@ -1612,10 +1654,11 @@
             disabledReason: ''
           };
 
-          await db.collection('delivery_agents').doc(uid).set(agentData);
-
-          // 4) احفظ في delivery_lookup (Doc ID = الكود)
-          await db.collection('delivery_lookup').doc(code).set({
+          // نحفظ السجل الأساسي ومرآة البحث/الدخول في Batch واحدة
+          // حتى لا يظهر المندوب في إحدى المجموعتين دون الأخرى.
+          const batch = db.batch();
+          batch.set(db.collection('delivery_agents').doc(uid), agentData);
+          batch.set(db.collection('delivery_lookup').doc(code), {
             deliveryAgentId: uid,
             authEmail: email,
             name,
@@ -1632,6 +1675,8 @@
             createdAt: now,
             updatedAt: now
           });
+
+          await batch.commit();
 
           // 5) سجل النشاط
           if (typeof logActivity === 'function') {
