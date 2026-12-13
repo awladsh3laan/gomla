@@ -1139,151 +1139,258 @@
   // Confirm Receipt
   // ============================================================
   async function confirmReceipt() {
-    const tr = ciState.receiptTarget; if (!tr) return;
+    const tr = ciState.receiptTarget;
+    if (!tr) return;
     const notes = (document.getElementById('receiptNotes')?.value || '').trim();
-    const totalReceived = ciState.receiptItems.reduce((s, i) => s + (i.receivedPieces || 0), 0);
-    const totalDamaged = ciState.receiptItems.reduce((s, i) => s + (i.damagedPieces || 0), 0);
-    const totalApproved = ciState.receiptItems.reduce((s, i) => s + i.approvedPieces, 0);
+    const totalReceivedInput = ciState.receiptItems.reduce((sum, item) => sum + (Number(item.receivedPieces) || 0), 0);
+    const totalDamagedInput = ciState.receiptItems.reduce((sum, item) => sum + (Number(item.damagedPieces) || 0), 0);
+    const totalApprovedInput = ciState.receiptItems.reduce((sum, item) => sum + (Number(item.approvedPieces) || 0), 0);
 
-    if (totalReceived === 0 && totalDamaged === 0) {
+    if (totalReceivedInput === 0 && totalDamagedInput === 0) {
       if (!confirm('⚠️ أنت ترفض الشحنة بالكامل. سيتم إرجاع الكميات للمصدر. تأكيد؟')) return;
-    } else if (totalReceived + totalDamaged < totalApproved) {
-      if (!confirm(`⚠️ استلام جزئي: ناقص ${totalApproved - totalReceived - totalDamaged} قطعة. تأكيد؟`)) return;
+    } else if (totalReceivedInput + totalDamagedInput < totalApprovedInput) {
+      if (!confirm(`⚠️ استلام جزئي: ناقص ${totalApprovedInput - totalReceivedInput - totalDamagedInput} قطعة. تأكيد؟`)) return;
     }
 
     const btn = document.getElementById('confirmReceiveBtn');
+    if (!btn) return;
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري المعالجة...';
 
     try {
       const trRef = db.collection('transfers').doc(tr.id);
-      const now = firebase.firestore.FieldValue.serverTimestamp();
-
-      await db.runTransaction(async (t) => {
-        // ===== PHASE 1: ALL READS =====
-        const trDoc = await t.get(trRef);
-        if (!trDoc.exists) throw new Error('الشحنة غير موجودة');
-        const trData = trDoc.data();
+      const committedStatus = await db.runTransaction(async transaction => {
+        const trSnap = await transaction.get(trRef);
+        if (!trSnap.exists) throw new Error('الشحنة غير موجودة');
+        const trData = trSnap.data();
         if (trData.status !== 'in_transit') throw new Error('الشحنة لم تعد في حالة "في الطريق"');
         if (trData.toBranchId !== ciState.branchId) throw new Error('الشحنة ليست لفرعك');
+        const destBranchId = trData.toBranchId;
+        if (!destBranchId) throw new Error('لا يوجد فرع وجهة مسجل للشحنة');
 
-        const invDocs = {};
+        // Rebuild receipt quantities from the fresh transfer document; never trust modal totals.
+        const submittedByProduct = new Map();
         for (const item of ciState.receiptItems) {
-          if (item.receivedPieces > 0) {
-            const invRef = db.collection('branch_inventory').doc(`${ciState.branchId}_${item.productId}`);
-            const invDoc = await t.get(invRef);
-            invDocs[item.productId] = { ref: invRef, exists: invDoc.exists, data: invDoc.data() };
+          if (!item.productId || submittedByProduct.has(item.productId)) {
+            throw new Error('يوجد صنف مكرر أو غير صالح في محضر الاستلام');
           }
+          submittedByProduct.set(item.productId, item);
         }
 
-        let productSnapshots = [];
-        if (totalReceived === 0 && totalDamaged === 0) {
-          for (const item of trData.items || []) {
-            const pRef = db.collection('products').doc(item.productId);
-            const pDoc = await t.get(pRef);
-            if (pDoc.exists) productSnapshots.push({ ref: pRef, data: pDoc.data(), item });
+        const validatedItems = (trData.items || []).map(original => {
+          const submitted = submittedByProduct.get(original.productId) || {};
+          const approvedPieces = Number(original.approvedPieces || 0);
+          const receivedPieces = Number(submitted.receivedPieces || 0);
+          const damagedPieces = Number(submitted.damagedPieces || 0);
+          if (!Number.isInteger(approvedPieces) || approvedPieces < 0 ||
+              !Number.isInteger(receivedPieces) || receivedPieces < 0 ||
+              !Number.isInteger(damagedPieces) || damagedPieces < 0 ||
+              receivedPieces + damagedPieces > approvedPieces) {
+            throw new Error(`كميات الاستلام غير صحيحة للصنف ${original.productName || original.productId}`);
           }
+          return { ...original, approvedPieces, receivedPieces, damagedPieces };
+        });
+        if (submittedByProduct.size !== validatedItems.filter(item => submittedByProduct.has(item.productId)).length) {
+          throw new Error('محضر الاستلام يحتوي على صنف غير موجود في الشحنة');
         }
 
-        // ===== PHASE 2: ALL WRITES =====
-        for (const item of ciState.receiptItems) {
+        const totalApproved = validatedItems.reduce((sum, item) => sum + item.approvedPieces, 0);
+        const totalReceived = validatedItems.reduce((sum, item) => sum + item.receivedPieces, 0);
+        const totalDamaged = validatedItems.reduce((sum, item) => sum + item.damagedPieces, 0);
+        if (totalReceived + totalDamaged > totalApproved) throw new Error('إجمالي الاستلام يتجاوز الكمية المعتمدة');
+
+        const requestRef = trData.requestId
+          ? db.collection('transfer_requests').doc(trData.requestId)
+          : null;
+        const requestSnap = requestRef ? await transaction.get(requestRef) : null;
+
+        const destinationReads = [];
+        for (const item of validatedItems) {
           if (item.receivedPieces <= 0) continue;
-          const inv = invDocs[item.productId]; if (!inv) continue;
-          if (inv.exists) {
-            t.update(inv.ref, {
-              piecesQty: firebase.firestore.FieldValue.increment(item.receivedPieces),
-              availableQty: firebase.firestore.FieldValue.increment(item.receivedPieces),
-              lastUpdated: now, updatedBy: ciState.userId
-            });
-          } else {
-            t.set(inv.ref, {
-              branchId: ciState.branchId, productId: item.productId,
-              piecesQty: item.receivedPieces, reservedQty: 0, availableQty: item.receivedPieces,
-              minAlert: 10, productName: item.productName, productImage: item.productImage,
-              unit: item.unit, piecesPerUnit: item.piecesPerUnit,
-              lastUpdated: now, updatedBy: ciState.userId
-            });
+          const inventoryRef = db.collection('branch_inventory').doc(`${destBranchId}_${item.productId}`);
+          const inventorySnap = await transaction.get(inventoryRef);
+          destinationReads.push({
+            ref: inventoryRef,
+            exists: inventorySnap.exists,
+            data: inventorySnap.exists ? inventorySnap.data() : null,
+            item
+          });
+        }
+
+        const rejectedCompletely = totalReceived === 0 && totalDamaged === 0;
+        let sourceBranch = {};
+        let sourceIsWarehouse = false;
+        const sourceReads = [];
+        if (rejectedCompletely) {
+          if (!trData.fromBranchId) throw new Error('لا يوجد فرع مصدر لإرجاع الشحنة');
+          const sourceBranchRef = db.collection('branches').doc(trData.fromBranchId);
+          const sourceBranchSnap = await transaction.get(sourceBranchRef);
+          sourceBranch = sourceBranchSnap.exists ? sourceBranchSnap.data() : {};
+          sourceIsWarehouse = sourceBranch.isWarehouse === true ||
+            sourceBranch.type === 'warehouse' || trData.fromBranchId === 'WH';
+
+          for (const item of validatedItems) {
+            if (item.approvedPieces <= 0) continue;
+            const sourceRef = sourceIsWarehouse
+              ? db.collection('products').doc(item.productId)
+              : db.collection('branch_inventory').doc(`${trData.fromBranchId}_${item.productId}`);
+            const sourceSnap = await transaction.get(sourceRef);
+            if (!sourceSnap.exists) {
+              throw new Error(`سجل المصدر غير موجود للصنف ${item.productName || item.productId}`);
+            }
+            sourceReads.push({ ref: sourceRef, data: sourceSnap.data(), qty: item.approvedPieces, item });
           }
         }
 
-        for (const item of ciState.receiptItems) {
+        // All reads are complete. Apply stock, damage, transfer and request updates atomically.
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+        for (const row of destinationReads) {
+          const pieces = row.exists ? Number(row.data.piecesQty || 0) : 0;
+          const reserved = row.exists ? Number(row.data.reservedQty || 0) : 0;
+          const nextPieces = pieces + row.item.receivedPieces;
+          if (reserved > nextPieces) throw new Error(`رصيد الحجز يتجاوز المخزون للصنف ${row.item.productName}`);
+          const update = {
+            piecesQty: nextPieces,
+            reservedQty: reserved,
+            availableQty: Math.max(0, nextPieces - reserved),
+            lastUpdated: now,
+            updatedBy: ciState.userId
+          };
+          if (row.exists) transaction.update(row.ref, update);
+          else transaction.set(row.ref, {
+            ...update,
+            branchId: destBranchId,
+            productId: row.item.productId,
+            minAlert: 10,
+            productName: row.item.productName,
+            productImage: row.item.productImage || '',
+            unit: row.item.unit || 'قطعة',
+            piecesPerUnit: row.item.piecesPerUnit || 1
+          });
+        }
+
+        for (const item of validatedItems) {
           if (item.damagedPieces <= 0) continue;
-          const dmgRef = db.collection('damages').doc();
-          t.set(dmgRef, {
-            id: dmgRef.id, productId: item.productId, productName: item.productName,
-            productImage: item.productImage, branchId: ciState.branchId,
-            branchName: ciState.branchName, piecesQty: item.damagedPieces,
-            unit: item.unit, piecesPerUnit: item.piecesPerUnit,
-            source: 'transfer', sourceId: tr.id, reason: 'damaged_during_transfer',
+          const damageRef = db.collection('damages').doc();
+          transaction.set(damageRef, {
+            id: damageRef.id,
+            productId: item.productId,
+            productName: item.productName,
+            productImage: item.productImage || '',
+            branchId: destBranchId,
+            branchName: ciState.branchName,
+            piecesQty: item.damagedPieces,
+            unit: item.unit || 'قطعة',
+            piecesPerUnit: item.piecesPerUnit || 1,
+            source: 'transfer',
+            sourceId: trData.id || tr.id,
+            reason: 'damaged_during_transfer',
             status: 'pending_review',
-            reportedBy: ciState.userId, reportedByName: ciState.userName,
-            reportedByRole: ciState.userRole, reportedAt: now, createdAt: now
+            reportedBy: ciState.userId,
+            reportedByName: ciState.userName,
+            reportedByRole: ciState.userRole,
+            reportedAt: now,
+            createdAt: now
           });
         }
 
         let finalStatus;
-        if (totalReceived === 0 && totalDamaged === 0) finalStatus = 'rejected_at_destination';
+        if (rejectedCompletely) finalStatus = 'rejected_at_destination';
         else if (totalReceived + totalDamaged >= totalApproved) finalStatus = 'completed';
         else finalStatus = 'partially_received';
 
-        const updatedItems = (trData.items || []).map(origItem => {
-          const r = ciState.receiptItems.find(x => x.productId === origItem.productId);
-          return { ...origItem, receivedPieces: r?.receivedPieces || 0, damagedPieces: r?.damagedPieces || 0 };
+        const updatedItems = validatedItems.map(item => ({
+          ...item,
+          missingPieces: Math.max(0, item.approvedPieces - item.receivedPieces - item.damagedPieces)
+        }));
+        transaction.update(trRef, {
+          status: finalStatus,
+          items: updatedItems,
+          totalReceivedPieces: totalReceived,
+          totalDamagedPieces: totalDamaged,
+          totalMissingPieces: Math.max(0, totalApproved - totalReceived - totalDamaged),
+          receivedBy: ciState.userId,
+          receivedByName: ciState.userName,
+          receivedByRole: ciState.userRole,
+          receivedAt: now,
+          receiptNotes: notes,
+          updatedAt: now
         });
 
-        t.update(trRef, {
-          status: finalStatus, items: updatedItems,
-          totalReceivedPieces: totalReceived, totalDamagedPieces: totalDamaged,
-          receivedBy: ciState.userId, receivedByName: ciState.userName,
-          receivedByRole: ciState.userRole, receivedAt: now,
-          receiptNotes: notes, updatedAt: now
-        });
-
-        if (trData.requestId) {
-          t.update(db.collection('transfer_requests').doc(trData.requestId), {
-            status: 'completed', completedAt: now,
-            completedBy: ciState.userId, completedByName: ciState.userName,
+        if (requestRef && requestSnap?.exists) {
+          transaction.update(requestRef, {
+            status: finalStatus,
+            completedAt: now,
+            completedBy: ciState.userId,
+            completedByName: ciState.userName,
+            receivedPieces: totalReceived,
+            damagedPieces: totalDamaged,
+            missingPieces: Math.max(0, totalApproved - totalReceived - totalDamaged),
             updatedAt: now
           });
         }
 
-        if (finalStatus === 'rejected_at_destination') {
-          for (const ps of productSnapshots) {
-            const p = ps.data; const ppu = p.piecesPerUnit || 1;
-            const curTotal = (p.warehouseStock || 0) * ppu + (p.warehousePieces || 0);
-            const newTotal = curTotal + (ps.item.approvedPieces || 0);
-            t.update(ps.ref, {
-              warehouseStock: Math.floor(newTotal / ppu),
-              warehousePieces: newTotal % ppu, updatedAt: now
-            });
+        if (rejectedCompletely) {
+          for (const row of sourceReads) {
+            if (sourceIsWarehouse) {
+              const ppu = Math.max(1, Number(row.data.piecesPerUnit) || 1);
+              const currentTotal = (Number(row.data.warehouseStock) || 0) * ppu +
+                (Number(row.data.warehousePieces) || 0);
+              const nextTotal = currentTotal + row.qty;
+              transaction.update(row.ref, {
+                warehouseStock: Math.floor(nextTotal / ppu),
+                warehousePieces: nextTotal % ppu,
+                updatedAt: now
+              });
+            } else {
+              const pieces = Number(row.data.piecesQty || 0);
+              const reserved = Number(row.data.reservedQty || 0);
+              const nextPieces = pieces + row.qty;
+              transaction.update(row.ref, {
+                piecesQty: nextPieces,
+                reservedQty: reserved,
+                availableQty: Math.max(0, nextPieces - reserved),
+                lastUpdated: now,
+                updatedBy: ciState.userId
+              });
+            }
           }
         }
 
-        t.set(db.collection('admin_notifications').doc(), {
+        transaction.set(db.collection('admin_notifications').doc(), {
           userId: 'transfer_received',
           title: `✅ استلام بضاعة — ${ciState.branchName}`,
           body: `${ciState.userName} (${ciState.userRole}) استلم ${totalReceived} قطعة${totalDamaged > 0 ? ` +${totalDamaged} تالف` : ''}`,
-          type: 'transfer_received', transferId: tr.id,
-          receivedByRole: ciState.userRole, read: false, createdAt: now
+          type: 'transfer_received',
+          transferId: trData.id || tr.id,
+          receivedByRole: ciState.userRole,
+          read: false,
+          createdAt: now
         });
+
+        return finalStatus;
       });
 
-      const statusMsg = totalReceived === 0 ? 'تم رفض الشحنة' : 'تم تأكيد الاستلام';
-      window.showToast(`✅ ${statusMsg} بنجاح`, 'success');
+      const statusLabels = {
+        completed: 'تم تأكيد الاستلام الكامل',
+        partially_received: 'تم تسجيل الاستلام الجزئي',
+        rejected_at_destination: 'تم رفض الشحنة وإرجاعها للمصدر'
+      };
+      window.showToast('✅ ' + (statusLabels[committedStatus] || 'تم تسجيل الاستلام'), 'success');
       closeModal('receiveModal');
       ciState.receiptTarget = null;
       ciState.receiptItems = [];
-
+      
       if (confirm('هل تريد طباعة إذن الاستلام الآن؟')) {
         setTimeout(() => printTransferReceipt(tr.id), 500);
       }
-    } catch (err) {
-      console.error('confirmReceipt:', err);
-      window.showToast('❌ ' + err.message, 'error');
-      btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> تأكيد الاستلام';
+    } catch (error) {
+      console.error('confirmReceipt:', error);
+      window.showToast('❌ ' + error.message, 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-check"></i> تأكيد الاستلام';
     }
   }
-
   // ============================================================
   // Transit Details
   // ============================================================
