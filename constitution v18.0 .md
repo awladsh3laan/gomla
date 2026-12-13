@@ -376,7 +376,7 @@ ROLES = {
 │   ├── faq.html                   ✅
 │   ├── 🆕 branch-price-check.html ❌ غير موجود (Phase 3.5)
 │   ├── 🆕 local-home.html         ⏳ (Phase 7) — Local Server Home
-│   └── 🆕 products-cache.json     ⏳ (Phase 3.5) — Seed file for offline
+│   └── 🆕 products-cache.json     ❌ غير موجود (Phase 3.5 — مخطط)
 │
 ├── 📁 local-server/               🆕 (Phase 7 — Local Server files)
 │   ├── server.js                  ⏳ (Node.js + Express)
@@ -401,7 +401,7 @@ ROLES = {
 
 ---
 
-## 5️⃣ Collections (64 + 3 في Phase 7)
+## 5️⃣ Collections (قائمة تصميمية: 64 + 3 مخططة في Phase 7)
 
 ### المستخدمون (7)
 `admins`, `cashiers`, `customers`, `users`, `delivery_agents`, `delivery_lookup`, `trader_lookup`
@@ -1478,15 +1478,15 @@ Daily:
 
 ## 9️⃣ المشاكل المعروفة
 
-### ✅ تم حلها (Phase 0 + 1 + 2 + sales v5.0)
+### ✅ إصلاحات موثقة تاريخيًا (Phase 0 + 1 + 2 + sales v5.0) — ليست بديلًا عن اختبار الحالة الحالية
 
 | # | المشكلة | الحل |
 |---|---------|------|
 | A1 | API keys في client | ✅ Worker فقط |
 | A2-A10 | Security issues | 🟡 Rules مرنة (Phase 5) |
 | B4-B9 | products issues | ✅ products.html v3.2 |
-| B10, B11 | main.js issues | ✅ main.js v8.7 |
-| B15, B21, B22, B29, B38, B40 | مسارات قديمة | ✅ v2.0/v8.7 |
+| B10, B11 | main.js issues | 🟡 توجد إصلاحات موثقة؛ رأس الملف الحالي v8.4 ويحتاج توحيد إصدار |
+| B15, B21, B22, B29, B38, B40 | مسارات قديمة | 🟡 ما زالت بعض التحويلات القديمة ظاهرة؛ راجع ملحق 0.1 |
 | C3-C10 | Schema issues | ✅ migration |
 | H1, H2 | Worker issues | ✅ |
 | N7 | POS كاشير مفقود | ✅ cashier/sales.html v5.0 |
