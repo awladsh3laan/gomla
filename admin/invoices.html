@@ -924,7 +924,12 @@
             customerSnaps.set(cid, await transaction.get(ref));
           }
 
-          if (!customerSnaps.get(customerId)?.exists) throw new Error('العميل المحدد غير موجود');
+          if (!customerSnaps.get(customerId)?.exists) {
+            throw new Error('العميل المحدد غير موجود؛ لم يتم حفظ الفاتورة');
+          }
+          if (oldCustomerId && !customerSnaps.get(oldCustomerId)?.exists) {
+            throw new Error('العميل السابق المرتبط بالفاتورة غير موجود؛ لم يتم تغيير الفاتورة أو المديونية');
+          }
 
           if (id) {
             transaction.update(invoiceRef, invoiceData);
@@ -977,9 +982,12 @@
           const customerId = invoice.customerId;
           const customerRef = customerId ? db.collection('customers').doc(customerId) : null;
           const customerSnap = customerRef ? await transaction.get(customerRef) : null;
+          if (customerRef && !customerSnap.exists) {
+            throw new Error('العميل المرتبط بالفاتورة غير موجود؛ لم يتم حذف الفاتورة لتجنب اختلاف المديونية');
+          }
 
           transaction.delete(invoiceRef);
-          if (customerRef && customerSnap?.exists) {
+          if (customerRef && customerSnap.exists) {
             const current = Number(customerSnap.data().balance) || 0;
             const debt = Math.max(0, Number(invoice.remaining) || 0);
             if (debt) transaction.update(customerRef, {
