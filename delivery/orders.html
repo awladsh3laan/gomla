@@ -904,6 +904,12 @@
       const paymentMethod = order.paymentMethod || 'cash';
       const isCash = paymentMethod === 'cash';
 
+      // إظهار الرصيد المتبقي بوضوح في الطلبات التي سُجل لها تحصيل جزئي.
+      const remainingAmount = Number(order.remaining || 0);
+      const paymentLabel = order.paymentStatus === 'partial'
+        ? 'تحصيل جزئي — متبقي ' + remainingAmount.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م'
+        : (isCash ? 'الدفع عند الاستلام' : (order.paymentMethodLabel || 'دفع مسبق'));
+
       const customerName = order.customerName || 'عميل';
       const customerPhone = order.customerPhone || '';
       const address = order.deliveryAddress || order.customerAddress || '—';
@@ -954,7 +960,7 @@
 
             <div class="do-info-row">
               <i class="fas fa-credit-card"></i>
-              <span class="value">${isCash ? 'الدفع عند الاستلام' : (order.paymentMethodLabel || 'دفع مسبق')}</span>
+              <span class="value">${escapeHtml(paymentLabel)}</span>
             </div>
           </div>
 
