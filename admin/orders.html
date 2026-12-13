@@ -3726,20 +3726,23 @@
           }
 
           // Read prior returns inside the same transaction to prevent returning the same pieces twice.
-          const priorReturnsSnap = await transaction.get(
-            db.collection('returns').where('orderId', '==', orderId)
-          );
           const returnedByProduct = new Map();
-          priorReturnsSnap.forEach(returnDoc => {
-            const prior = returnDoc.data();
-            if (['rejected', 'cancelled'].includes(prior.status)) return;
-            (prior.items || []).forEach(item => {
+          const priorReturnIds = Array.isArray(freshOrder.returnIds) ? freshOrder.returnIds : [];
+          for (const priorReturnId of priorReturnIds) {
+            const priorReturnRef = db.collection('returns').doc(priorReturnId);
+            const priorReturnSnap = await transaction.get(priorReturnRef);
+            if (!priorReturnSnap.exists) {
+              throw new Error('سجل مرتجع سابق مرتبط بالطلب غير موجود؛ أوقفنا العملية للمراجعة');
+            }
+            const prior = priorReturnSnap.data();
+            if (['rejected', 'cancelled'].includes(prior.status)) continue;
+            for (const item of (prior.items || [])) {
               const qty = Number(item.quantity || 0);
               if (item.productId && Number.isFinite(qty) && qty > 0) {
                 returnedByProduct.set(item.productId, (returnedByProduct.get(item.productId) || 0) + qty);
               }
-            });
-          });
+            }
+          }
 
           const orderedByProduct = new Map();
           for (const item of freshOrder.items) {
