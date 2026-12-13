@@ -1087,7 +1087,19 @@
         </div>
       ` : '';
 
-      // الملاحظات
+      // توضيح فرق التحصيل في الطلبات التي لم يُحصّل كامل مبلغها.
+      const remainingAmount = Number(c.remaining || 0);
+      const shortfallHtml = !isSettle && remainingAmount > 0 ? `
+        <div class="col-card-notes">
+          <i class="fas fa-exclamation-circle"></i>
+          <div>
+            المتبقي من الطلب: <strong>${remainingAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م</strong>
+            ${c.orderTotal != null ? ` من إجمالي ${Number(c.orderTotal).toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م` : ''}
+          </div>
+        </div>
+      ` : '';
+
+      // سبب النقص محفوظ داخل notes ويظهر للمراجعة والإدارة.
       const notesHtml = c.notes ? `
         <div class="col-card-notes">
           <i class="fas fa-comment-alt"></i>
