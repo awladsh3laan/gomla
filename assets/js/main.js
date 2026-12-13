@@ -2525,7 +2525,7 @@ async function releaseExpiredOrders() {
               : db.collection('branch_inventory').doc(`${branchId}_${productId}`);
             const inventorySnap = await transaction.get(inventoryRef);
             if (!inventorySnap.exists) {
-              throw new Error(`سجل المخزون غير موجود للصنف ${productId})؛ لم يتم تحرير الحجز`);
+              throw new Error(`سجل المخزون غير موجود للصنف ${productId}؛ لم يتم تحرير الحجز`);
             }
             inventoryReads.push({
               ref: inventoryRef,
