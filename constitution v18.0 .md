@@ -1,21 +1,22 @@
-# 📜 دستور مشروع أولاد شعلان — v18.0 (الموسع الشامل المفصل)
+# 📜 دستور مشروع أولاد شعلان — v18.1 (مطابقة الواقع وتوحيد المرجعية)
 
-**الإصدار:** 18.0 (Final Comprehensive — POS + Offline + Local Server)
-**آخر تحديث:** 2026-11-05
-**الغرض:** مرجع الاستكمال الكامل — يُقرأ كاملاً في أي محادثة جديدة للبدء من حيث توقف المشروع
-**هذا الملف هو المرجع الوحيد للمشروع — لا يُستشهد بأي مصدر آخر**
+**الإصدار:** 18.1 (Reality Reconciliation — POS + Inventory + Offline + Local Server)
+**آخر تحديث:** 2026-12-13
+**الغرض:** المرجع المعماري والتشغيلي الحالي للمشروع، مع فصل التنفيذ الفعلي عن الخطط المستقبلية والتعارضات المعروفة
+**هذا الدستور هو مرجع القرارات والأدوار والصلاحيات ودورة العمل. أما حالة التنفيذ فتُثبت من ملفات المستودع، وحالة Firebase المنشورة لا تُفترض دون تحقق مباشر من Console.**
 
 ---
 
 ## 📌 ملاحظة هامة للمحادثة الجديدة
 
-**إذا كنت تقرأ هذا الدستور في محادثة جديدة، اقرأه بالكامل أولاً، ثم ابدأ الاستكمال من القسم 1️⃣5️⃣ (الخطوة القادمة).**
+**في أي محادثة جديدة: اقرأ هذا الدستور كاملًا، وابدأ بمراجعة ملحق مطابقة الواقع (القسم 0.1) قبل تنفيذ أي مهمة. لا تعتبر أي بند مخطط مكتملًا لمجرد وروده في هذا الدستور.**
 
 **الملفات الموجودة في الـ repo:**
-- `CONSTITUTION.md` ← هذا الملف
-- `firestore.rules` v1.2 (سيُحدَّث إلى v1.3)
-- `assets/js/firebase-config.js` v8.4
-- `assets/js/main.js` v8.7
+- `constitution v18.0 .md` ← اسم الملف الفعلي لهذا الدستور (المحتوى محدث إلى v18.1)
+- `constitution.md` ← الدستور التاريخي v17.3
+- `firestore.rules` ← غير موجود في المستودع؛ لا يمكن إثبات نسخة Firebase المنشورة من ملفات GitHub
+- `assets/js/firebase-config.js` — رأس الملف v8.4
+- `assets/js/main.js` — رأس الملف v8.4، رغم وجود تعليقات/أقسام داخلية بإصدارات أحدث
 - `assets/js/public.js` v6.0
 - `cashier/sales.html` v5.0 ✅
 - `admin/dashboard.html` v1.0
@@ -36,8 +37,8 @@
 |---------|--------|-------|
 | **Phase 0** | ✅ 100% | 9 ملفات مُصلحة + Worker + Rules |
 | **Phase 1** | ✅ 100% | Seeds + Migrations (bootstrap.html) |
-| **Phase 2** | ✅ 85% | dashboard + branches + transfers + **cashier/sales v5.0** |
-| **Phase 2 متبقي** | ⏳ 15% | checkout v6.0 + 4 صفحات مخزون + orders |
+| **Phase 2** | 🟡 التنفيذ الأساسي موجود | صفحات الطلبات والحجز والمخزون والكاشير موجودة؛ يلزم توحيد التدفقات واختبارها |
+| **Phase 2 — نواقص التكامل** | ⏳ | مهلة الحجز، ربط المنطقة بالفرع، توحيد عرض المتاح، واختبارات الذرية والتوافق |
 | **Phase 3** | ⏳ لم تبدأ | 20+ صفحة مالية/إدارية |
 | **Phase 3.5** | ⏳ مخطط | **Offline Price Check** + **Homepage Redesign** |
 | **Phase 4** | ⏳ | Worker integration كامل |
@@ -45,8 +46,103 @@
 | **Phase 6** | ⏳ | دستور نهائي |
 | **🆕 Phase 7** | ⏳ مخطط مستقبلي | **Local Server + Barcode-on-Paper + WiFi** |
 
-**آخر شغل:** `cashier/sales.html` v5.0 ✅ (POS كامل + Autocomplete + حاسبة احترافية + USB Scanner)
-**التالي:** `branch-price-check.html` (Offline-First) → `checkout.html` v6.0 → `admin/orders.html` → Phase 7 (Local Server)
+**آخر نقطة مرجعية في المستودع:** commit `d7d250ad509db1d0aba4d2ed3b5555fee3527763` على `main`.
+**الأولوية الحالية:** توحيد تنفيذ الحجز على 3 ساعات، ثم إصلاح مسارات الدخول، ثم توحيد قراءة المخزون المتاح حسب الفرع. بعد ذلك تُستكمل Branch Price وOffline Price Check وفق المراحل المعتمدة. Local Server يظل مستقبلًا.
+
+
+---
+
+## 0.1️⃣ ملحق مطابقة الواقع — مرجع حالة التنفيذ في 2026-12-13
+
+> **هذا الملحق يعلو على أي جدول حالة أو قائمة ملفات قديمة داخل هذا الدستور.** تم فحص شجرة المستودع على الفرع `main` عند commit `d7d250ad509db1d0aba4d2ed3b5555fee3527763`. الفحص يثبت وجود الملفات ومقاطع التنفيذ، لكنه لا يعادل اختبارًا حيًا لكل صفحة أو تحققًا من Firebase Console.
+
+### أ) طريقة تصنيف الحالة
+
+| الحالة | معناها |
+|---|---|
+| ✅ موجود | الملف موجود، وتم العثور على الوظيفة الأساسية أو الصفحة المقصودة |
+| 🟡 موجود جزئيًا | يوجد تنفيذ فعلي، لكن هناك تعارضًا أو فجوة تكامل أو اختبارًا مطلوبًا |
+| ❌ غير موجود | الملف أو المسار غير موجود في شجرة المستودع الحالية |
+| 🔵 مخطط مستقبلًا | قرار معماري معتمد لم يبدأ تنفيذه؛ لا يُحسب كميزة مكتملة |
+
+لا تُمنح نسبة إنجاز رقمية لأي Phase دون قائمة اختبارات قبول واضحة ونتائج تنفيذ موثقة.
+
+### ب) ملفات ومسارات مؤكدة في المستودع
+
+- المستودع: `awladsh3laan/gomla`، والفرع الافتراضي: `main`.
+- الدستور الحالي موجود فعليًا باسم `constitution v18.0 .md`، ومحتواه أصبح v18.1.
+- الدستور الأقدم موجود فعليًا باسم `constitution.md`، ويُعامل كأرشيف تاريخي.
+- المكونات المشتركة موجودة: `assets/components/header.html` و`footer.html` و`sidebar.html`.
+- ملفات التنسيق الموجودة: `assets/css/style.css` و`assets/css/invoice-print.css`. ملف `assets/css/pwa.css` غير موجود.
+- ملفات JavaScript الأساسية الموجودة: `firebase-config.js` و`main.js` و`public.js` و`invoice-print.js` و`invoice-storage.js`.
+- ملفات الصور الموجودة: `default-avatar.png` و`favicon.ico` و`no-image.png`.
+- صفحات المخزون الموجودة: `admin/inventory-reports.html` و`admin/branch-inventory.html` و`cashier/inventory.html`.
+- صفحات الطلبات والفواتير والكاشير الموجودة: `admin/orders.html` و`admin/invoices.html` و`checkout.html` و`cashier/sales.html`.
+- توجد أيضًا صفحات فعلية لم تكن ممثلة بدقة في جرد v18.0، منها `admin/backup.html` و`admin/privacy-manager.html` و`trader-login.html`.
+
+### ج) مسارات غير موجودة حاليًا ويجب عدم وصفها بأنها جاهزة
+
+- `cashier/home.html`
+- `admin/home.html`
+- `customer-home.html` و`trader-home.html`
+- `delivery/blocked.html`
+- `admin/regions.html`
+- `branch-price-check.html`
+- `assets/css/pwa.css` و`assets/js/pwa-register.js`
+- `assets/js/idb-cache.js` و`assets/js/product-sync.js` و`assets/js/sw.js`
+- ملفات `local-server/*) و`local-home.html` و`admin/local-server-setup.html`
+- `README.md` و`firestore.rules`
+- `assets/js/core.js` و`assets/js/sidebar.js` و`assets/js/admin.js` المشار إليها في صفحة `admin/profile.html`؛ يجب اعتبار استدعاءاتها اعتمادًا مفقودًا يحتاج معالجة لاحقة.
+
+### د) خريطة الأدوار والمسارات — المقصود مقابل الموجود
+
+| الدور | صفحة الدخول الموجودة | الوجهة المقصودة في التصميم | حالة الوجهة |
+|---|---|---|---|
+| super / admin_plus / admin | `admin/login.html` | `admin/dashboard.html` | ✅ موجودة |
+| wholesale | `trader/login.html` | `trader/home.html` | ✅ موجودة |
+| retail | `customer/login.html` | `customer/home.html` | ✅ موجودة |
+| cashier | `cashier/login.html` | `cashier/home.html` | ❌ غير موجودة؛ `cashier/sales.html` موجودة لكنها شاشة POS وليست بديلًا معتمدًا تلقائيًا |
+| delivery | `delivery/login.html` | `delivery/home.html` | ✅ موجودة |
+
+**تعارضات التحويل المرصودة:**
+- `customer/login.html` يحتوي تحويلات إلى `/gomla/admin/home.html` و`/gomla/trader-home.html` و`/gomla/cashier/home.html` و`/gomla/customer-home.html`. أول وثانٍ ورابع غير موجودة، ووجهة الكاشير غير موجودة أيضًا.
+- `cashier/login.html` والهيدر الموحد في `main.js` يشيران إلى `cashier/home.html` غير الموجودة.
+- `trader-login.html` ملف موجود بجانب المسار الأحدث `trader/login.html`؛ يجب التعامل معه كمسار قديم/مكرر إلى أن تُحسم سياسة التوافق.
+- لا تُعدّل التحويلات البرمجية ضمن هذا التحديث الدستوري؛ تُسجل كمهام توافق لاحقة.
+
+### هـ) الحجز ودورة الطلب — الحالة الدقيقة
+
+1. `checkout.html` ينفذ Reserve داخل `db.runTransaction`: يستخدم `products.reservedPieces` للجملة، و`branch_inventory.reservedQty/availableQty` للقطاعي.
+2. `admin/orders.html` موجود ويحتوي على موافقة ورفض وتسليم وتحرير/تسوية حجز وتحديث مخزون عبر Transactions؛ لذلك الادعاء بأنه غير موجود أو لا يحتوي عمليات مخزون غير صحيح.
+3. `assets/js/main.js` يحتوي `ORDER_RESERVATION_HOURS = 3`، ويحرر الطلبات التي حالتها `pending` فقط، ويسجل `auto_timeout_3h`.
+4. `checkout.html` يحتوي تعريفًا ثانيًا للدالة `releaseExpiredOrders()` بمهلة 24 ساعة، ولا يطبق شرط `status === 'pending'` نفسه. وبما أن الصفحة تحمّل `main.js` قبل هذا التعريف، فإن تعريف الصفحة قد يحجب/يستبدل الدالة العامة أثناء صفحة Checkout.
+5. **القرار الدستوري المعتمد: 3 ساعات** لتحرير الحجز التلقائي للطلبات المعلقة غير المعتمدة فقط. يجب توحيد التنفيذ لاحقًا على مصدر واحد، وعدم الخلط بين هذا وبين مهلة 24 ساعة المخططة لانتهاء Offline Queue في Phase 7.
+
+### و) المخزون والفروع والأسعار
+
+- `admin/inventory-reports.html` و`admin/branch-inventory.html` و`cashier/inventory.html` موجودة بالفعل.
+- `cashier/inventory.html` يقرأ `branch_inventory` ويحسب المتاح من `piecesQty - reservedQty` أو `availableQty`.
+- `store-retail.html` ما زال يستخدم `products.stockQuantity` لتحديد التوفر؛ لا يطابق بعد مخزون الفرع.
+- `checkout.html` يعيد `WH` للجملة، لكنه يعيد `RGB` لكل مناطق القطاعي حاليًا. يوجد TODO لربط المنطقة بالفرع، و`admin/regions.html` غير موجودة.
+- رؤية `products.branchPrice` و`branch_inventory.branchPrice` وواجهة تحرير السعر في `admin/products.html` لم تُنفذ بعد.
+- `cashier/sales.html` يستخدم حاليًا `getProductPrice(p)` الذي يختار `wholesalePrice` أو `retailPrice`؛ لا يطبق بعد `branchPrice` ولا يوجد helper موحد بكل السياقات.
+
+### ز) Offline وLocal Server
+
+- `branch-price-check.html` وملفات Service Worker وIndexedDB ومزامنة المنتجات غير موجودة؛ تظل Phase 3.5 مخططة.
+- Local Server وWiFi وOffline Order Queue وBarcode-on-Paper تظل Phase 7 مستقبلية، ولا تُعرض كوظائف منفذة.
+
+### ح) مراجع Firebase والأمان
+
+- لا يوجد `firestore.rules` في المستودع الحالي. وردت أرقام v1.2 وv1.3 في نصوص الدساتير، كما أرسل المستخدم سابقًا نصًا معنونا v1.4؛ ولا يثبت أي من ذلك وحده نسخة Console المنشورة.
+- لا يجوز وصف القواعد بأنها آمنة أو محدثة أو نسبتها إلى إصدار منشور قبل مراجعة Firebase Console. لا تُغيّر القواعد المنشورة ضمن هذه المراجعة.
+- يوجد `FRONTEND_TOKEN` ثابت داخل `assets/js/invoice-storage.js`. لا يُعاد نشر قيمته في الدستور أو التقارير؛ يجب مراجعة آلية تحقق Worker وتدوير الرمز إذا كان يمنح صلاحية فعلية.
+- مفتاح Firebase Web API الظاهر في `firebase-config.js` إعداد عميل، ولا يُعامل وحده كسرّ خاص؛ الحماية الحقيقية تعتمد على Auth وFirestore Rules وضوابط Worker.
+
+### ط) قاعدة التوافق
+
+أي تعديل لاحق في المشروع يجب أن يحافظ على الأدوار الثمانية، ومصفوفة الصلاحيات المعتمدة، والفروع WH/TNT/RGB، والملفات المشتركة والهوية البصرية. عند تعارض صفحة مع الدستور، يُسجل التعارض ويُقترح إصلاحه؛ لا يُعاد تعريف الصلاحيات أو دورة العمل لتبرير التنفيذ الحالي. هذا الملحق لا يمنح إذنًا بتعديل ملفات التشغيل أو Firebase Rules.
+
 
 ---
 
@@ -63,7 +159,7 @@
 | الخط | Tajawal |
 | الأيقونات | Font Awesome فقط — **ممنوع إيموجي في UI** |
 | Firebase Plan | **Spark مجاني** — بدون Cloud Functions |
-| Repo | فرع `redesign` |
+| Repo | فرع `main` (الفرع الافتراضي الحالي) |
 | **Worker URL** | `https://awlad-shalaan-apis.awladsh3laan.workers.dev` |
 | **Collections** | 64 (مُقرَّرة — سيُضاف 3 في Phase 7) |
 | **Branches** | WH (مخزن) + TNT (طلعت حرب) + RGB (الرجبي) |
@@ -161,7 +257,8 @@ ROLES = {
 │   │   ├── main.js                ✅ v8.7
 │   │   ├── public.js              ✅ v6.0
 │   │   ├── invoice-print.js       ✅
-│   │   ├── pwa-register.js        ⏳ (Phase 4)
+│   │   ├── invoice-storage.js     ✅ (Backblaze B2 عبر Worker)
+│   │   ├── pwa-register.js        ⏳ (Phase 4 — غير موجود)
 │   │   ├── 🆕 idb-cache.js        ⏳ (Phase 3.5) — IndexedDB helper
 │   │   ├── 🆕 product-sync.js     ⏳ (Phase 3.5) — Firestore→IDB syncer
 │   │   ├── 🆕 sw.js               ⏳ (Phase 3.5) — Service Worker
@@ -181,11 +278,11 @@ ROLES = {
 │   ├── customers.html             ✅ v2.0
 │   ├── branches.html              ✅ v1.0
 │   ├── transfers.html             ✅ v1.0
-│   ├── orders.html                ⏳ (بعد checkout v6.0)
-│   ├── invoices.html              ⏳
+│   ├── orders.html                ✅ موجود — موافقة/رفض/تسليم/تحرير مخزون؛ الاختبارات الشاملة مطلوبة
+│   ├── invoices.html              ✅ موجود
 │   ├── cashbox.html               ⏳
-│   ├── inventory-reports.html     ⏳ 🆕
-│   ├── branch-inventory.html      ⏳ 🆕
+│   ├── inventory-reports.html     ✅ موجود
+│   ├── branch-inventory.html      ✅ موجود
 │   ├── financial-reports.html     ⏳
 │   ├── expenses.html              ⏳
 │   ├── employees.html             ⏳
@@ -222,9 +319,9 @@ ROLES = {
 │
 ├── 📁 cashier/                    (6 صفحات)
 │   ├── login.html                 ✅
-│   ├── home.html                  ⏳
+│   ├── home.html                  ❌ غير موجود حاليًا
 │   ├── sales.html                 ✅ v5.0 🎉
-│   ├── inventory.html             ⏳
+│   ├── inventory.html             ✅ موجود
 │   ├── history.html               ⏳
 │   └── reports.html               ⏳
 │
@@ -249,7 +346,7 @@ ROLES = {
 │   ├── order-details.html         ✅
 │   ├── collections.html           ✅
 │   ├── profile.html               ✅
-│   └── blocked.html               ✅
+│   └── blocked.html               ❌ غير موجود حاليًا
 │
 ├── 📄 الصفحات العامة (27)
 │   ├── index.html                 ⏳ 🎨 Redesign v2.0 (Phase 3.5)
@@ -261,7 +358,7 @@ ROLES = {
 │   ├── offers.html                ⏳
 │   ├── discounts.html             ⏳
 │   ├── cart.html                  ✅
-│   ├── checkout.html              ⏳ (v6.0 — Reserve)
+│   ├── checkout.html              🟡 موجود — Reserve فعلي؛ مهلة التحرير متعارضة وربط الفرع غير مكتمل
 │   ├── order-success.html         ⏳
 │   ├── invoice.html               ⏳
 │   ├── product-details.html       ⏳
@@ -277,7 +374,7 @@ ROLES = {
 │   ├── exchange-policy.html       ✅
 │   ├── terms.html                 ✅
 │   ├── faq.html                   ✅
-│   ├── 🆕 branch-price-check.html ⏳ (Phase 3.5) — Standalone Offline
+│   ├── 🆕 branch-price-check.html ❌ غير موجود (Phase 3.5)
 │   ├── 🆕 local-home.html         ⏳ (Phase 7) — Local Server Home
 │   └── 🆕 products-cache.json     ⏳ (Phase 3.5) — Seed file for offline
 │
@@ -290,10 +387,13 @@ ROLES = {
 │   ├── start-server.bat           ⏳
 │   └── README.md                  ⏳
 │
-├── CONSTITUTION.md                ✅ v18.0 (هذا الملف)
-├── firestore.rules                ✅ v1.3 (سيتم تحديثه)
-└── README.md                      ⏳
+├── constitution v18.0 .md         ✅ هذا الملف (المحتوى v18.1)
+├── constitution.md                ✅ أرشيف v17.3
+├── firestore.rules                ❌ غير موجود في المستودع
+└── README.md                      ❌ غير موجود في المستودع
 ```
+
+**قائمة v18.0 الأصلية هي قائمة تخطيط وليست جردًا حاليًا؛ ملحق القسم 0.1 هو المرجع لحالة الملفات الفعلية.**
 
 **أرقام v18.0:**
 - ✅ مكتمل: ~34 صفحة
@@ -341,17 +441,17 @@ ROLES = {
 ### كرتونة (2)
 `cardoona_invoices`, `cardoona_extractions`
 
-### 🆕 v18.0 Collections (2 جديدة)
+### 🆕 Collections مخططة لـ Offline Price Check (غير مثبت إنشاؤها)
 - `price_check_cache` — نسخة Firestore من كاش المنتجات
 - `product_price_snapshots` — أرشيف أسعار
 
-### 🆕 Phase 7 Collections (3 جديدة)
+### 🆕 Collections مخططة لـ Phase 7 (غير مثبت إنشاؤها)
 - `local_server_sessions` — جلسات الاتصال بالـ local server
 - `local_server_orders` — الطلبات المُستقبَلة من الزبائن المحليين قبل push إلى Firestore
 - `barcode_papers` — سجل الباركودات الورقية المطبوعة (inventory + tracking)
 
-**الإجمالي v18.0:** 64 collection
-**الإجمالي بعد Phase 7:** 67 collection
+**العدد المذكور في التصميم:** 64 collection، وهو عدد تخطيطي غير مثبت من Firebase Console.
+**بعد Phase 7:** 67 collection مخططة، وليست Collections مؤكدة الإنشاء.
 
 ---
 
@@ -1178,12 +1278,12 @@ TRANSACTION:
   orders.update({released:true, status:'cancelled'})
 ```
 
-### C) Auto-Release (بعد 24 ساعة)
+### C) Auto-Release (بعد 3 ساعات — القرار المعتمد)
 
 ```
-Orders where reserved=true and createdAt < now-24h:
+Orders where reserved=true, released=false, status='pending', and createdAt < now-3h:
   → Release (زي B)
-  → orders.update({status:'auto_cancelled', releaseReason:'auto_timeout'})
+  → orders.update({status:'auto_cancelled', releaseReason:'auto_timeout_3h'})
 ```
 
 ### D) بيع كاشير (POS)
@@ -1403,15 +1503,15 @@ Daily:
 
 | # | المشكلة | الأولوية | المرحلة |
 |---|---------|----------|---------|
-| **N1** | checkout.html لا يعمل Reserve | 🔴 | Phase 2 |
-| **N2** | availableQty غير مستخدم في المتجر | 🔴 | Phase 2 |
-| **N3** | admin/orders.html — لا Commit/Release | 🔴 | Phase 2 |
-| **N4** | لا صفحة Total Inventory | 🔴 | Phase 2 |
-| **N5** | لا صفحة branch-inventory | 🔴 | Phase 2 |
-| **N6** | لا صفحة cashier/inventory | 🔴 | Phase 2 |
-| **N8** | Auto-release غير موجود | 🟡 | Phase 3 |
-| **N13** | branchPrice غير موجود في products | 🔴 | Phase 3.5 |
-| **N14** | branch-price-check.html مفقودة | 🔴 | Phase 3.5 |
+| **N1** | Reserve موجود في checkout.html؛ المطلوب توحيد مهلة التحرير ومعالجة تعارض الدالة المكررة | 🟡 | تكامل Phase 2 |
+| **N2** | المتجر القطاعي يعتمد stockQuantity بدل مخزون الفرع availableQty | 🔴 | تكامل Phase 2 |
+| **N3** | admin/orders.html موجود ويحتوي اعتماد/رفض/تسليم وتحديث مخزون؛ يلزم اختبار الحالات الطرفية | 🟡 | اختبار وتكامل |
+| **N4** | admin/inventory-reports.html موجودة | ✅ | موجود |
+| **N5** | admin/branch-inventory.html موجودة | ✅ | موجود |
+| **N6** | cashier/inventory.html موجودة | ✅ | موجود |
+| **N8** | Auto-release موجود في main.js بمهلة 3 ساعات، ونسخة ثانية في checkout.html بمهلة 24 ساعة | 🔴 | توحيد مطلوب |
+| **N13** | branchPrice غير مطبق في admin/products.html ولا في helper موحد للأسعار | 🔴 | Phase 3.5 |
+| **N14** | branch-price-check.html غير موجودة | 🔴 | Phase 3.5 |
 | **N15** | Homepage تحتاج Redesign | 🟡 | Phase 3.5 |
 | **N16** | Service Worker غير موجود | 🔴 | Phase 3.5 |
 | **N17** | IndexedDB caching غير موجود | 🔴 | Phase 3.5 |
@@ -1564,7 +1664,7 @@ window.LOCAL_SERVER_DEFAULTS = {
   ipRange: '192.168.1.0/24',
   staticIP: '192.168.1.5',
   sessionTimeout: 30 * 60 * 1000,   // 30 min
-  orderExpiry: 24 * 60 * 60 * 1000, // 24h
+  orderExpiry: 24 * 60 * 60 * 1000, // 24h للـ Offline Queue فقط، وليس مهلة Reserve
   maxOrdersPerMinute: 3,
   syncRetryInterval: 30 * 1000,     // 30 sec
   maxRetries: 10
@@ -1600,9 +1700,9 @@ window.ORDER_RESERVATION_HOURS = 3;
 
 ---
 
-## 1️⃣3️⃣ Firestore Rules (v1.3 — مُحدَّث)
+## 1️⃣3️⃣ Firestore Rules (حالة المستودع وFirebase غير متحققة)
 
-**الملف الكامل موجود في `/gomstore.rules`** — سيُحدَّث قريباً.
+**لا يوجد ملف `firestore.rules` داخل المستودع الحالي.** الدستور السابق ذكر v1.2/v1.3، والمستخدم سبق أن أرسل نسخة v1.4؛ لكن لا يمكن الجزم بأن أيًا منها هي القواعد المنشورة حاليًا في Firebase Console. لا تُعدّل القواعد المنشورة ولا تنسب لها رقم إصدار دون مراجعة Console وموافقة مستقلة.
 
 **الخلاصة:**
 - **Public read:** `products`, `categories`, `brands`, `slider`, `site_content`, `shipping_rates`, `public_stats`, `price_check_cache`, `barcode_papers` (limited fields)
@@ -1673,7 +1773,7 @@ window.ORDER_RESERVATION_HOURS = 3;
 | 214 | **QR tracking** — `?t=LOCAL-TNT-001` in URL |
 | 215 | **Static IP** for Main PC = `192.168.1.5` |
 | 216 | **Session timeout** = 30 min (idle) |
-| 217 | **Order expiry** = 24h (للـ queue) |
+| 217 | **Offline queue expiry** = 24h للطلبات المحلية المؤجلة في Phase 7 فقط؛ لا تخلطها بمهلة تحرير Reserve التي أصبحت 3h |
 | 218 | **Max 10 retries** for failed sync |
 | 219 | **HTTPS محلي** — self-signed cert (اختياري لكن مُستحسن) |
 | 220 | **Backup يومي** — Firestore + local server folder |
@@ -1682,16 +1782,16 @@ window.ORDER_RESERVATION_HOURS = 3;
 
 ## 1️⃣5️⃣ الخطوة القادمة (بالترتيب)
 
-### 🔴 الأولوية القصوى — Phase 2 متبقي (15%)
+### 🔴 الأولوية القصوى — توحيد تكامل Phase 2
 
 | # | الملف | المدة | الأولوية |
 |---|-------|-------|---------|
-| 1 | `checkout.html` v6.0 | 2 ساعة | 🔴 حرج |
+| 1 | توحيد تحرير Reserve على 3 ساعات وإزالة التنفيذ المكرر | 🔴 حرج |
 | 2 | `admin/orders.html` | 4 ساعات | 🔴 حرج |
 | 3 | `admin/inventory-reports.html` | 2 ساعة | 🔴 حرج |
 | 4 | `admin/branch-inventory.html` | 1 ساعة | 🔴 حرج |
 | 5 | `cashier/inventory.html` | 1 ساعة | 🔴 حرج |
-| 6 | تحديث `store-retail.html` (availableQty) | 30 دقيقة | 🔴 حرج |
+| 6 | توحيد عرض مخزون القطاعي مع branch_inventory.availableQty | 🔴 حرج |
 | 7 | تحديث `store-wholesale.html` (availableQty) | 30 دقيقة | 🔴 حرج |
 | 8 | تحديث `dashboard.html` (كارت Total) | 30 دقيقة | 🔴 حرج |
 | 9 | تحديث `main.js` (`getAvailableQty` helper) | 15 دقيقة | 🔴 حرج |
@@ -1733,9 +1833,9 @@ window.ORDER_RESERVATION_HOURS = 3;
 
 ```
 هذا دستوري v18.0. اقرأه كاملاً.
-الحالة: Phase 2 — 85% مكتمل + Phase 3.5 مخطط + Phase 7 مخطط (Local Server).
+الحالة: صفحات Phase 2 الأساسية موجودة، مع فجوات تكامل واختبارات موضحة في القسم 0.1؛ Phase 3.5 مخطط جزئيًا وPhase 7 مستقبلية.
 آخر شغل: cashier/sales.html v5.0 ✅.
-التالي: checkout.html v6.0 (Reserve) ثم Phase 3.5 (Offline Price Check + Redesign).
+التالي: توحيد Reserve لمدة 3 ساعات، ثم إصلاح مسارات الأدوار وربط المنطقة بالفرع، ثم توافق المخزون. لا تبدأ Phase 3.5 قبل إغلاق هذه الفجوات.
 أكمل من حيث توقفت — ابدأ بـ checkout.html v6.0.
 ```
 
@@ -1748,7 +1848,7 @@ window.ORDER_RESERVATION_HOURS = 3;
 - `CONSTITUTION.md` v18.0
 - `firestore.rules` v1.2
 - `assets/js/firebase-config.js` v8.4
-- `assets/js/main.js` v8.7
+- `assets/js/main.js` v8.4 (رأس الملف الحالي)
 - `assets/js/public.js` v6.0
 - `admin/dashboard.html` v1.0
 - `admin/branches.html` v1.0
@@ -1809,9 +1909,9 @@ window.ORDER_RESERVATION_HOURS = 3;
 ---
 
 **هذا هو المرجع الرسمي الكامل v18.0 ✅**
-**آخر تحديث:** 2026-11-05
-**الحالة:** Phase 2 — 85% + Phase 3.5 مخطط + Phase 7 مخطط
-**التالي:** `checkout.html` v6.0 → Phase 3.5 → Phase 7
+**آخر تحديث:** 2026-12-13
+**الحالة:** Phase 2 — الصفحات الأساسية موجودة، والتكامل والاختبارات ما زالت مطلوبة؛ Phase 3.5 مخطط جزئيًا وPhase 7 مستقبلية
+**التالي:** توحيد Reserve (3h) → توافق مسارات الدخول → توافق مخزون الفروع → Branch Price / Offline → Local Server مستقبلًا
 
 ---
 
@@ -1838,9 +1938,9 @@ window.ORDER_RESERVATION_HOURS = 3;
 - ✅ كل التفاصيل التقنية والتشغيلية
 - ✅ جاهز للاستكمال في أي محادثة جديدة
 
-**احفظه كـ `CONSTITUTION.md` في الـ repo.**
+**المسار الفعلي لهذا الملف هو `constitution v18.0 .md`؛ احتُفظ بالاسم الحالي لتجنب إنشاء/إعادة تسمية ملفات خارج النطاق.**
 
 **عند فتح محادثة جديدة، الصق هذا الدستور كاملاً وقل:**
-> "هذا دستوري v18.0 الكامل. اقرأه بالكامل. الحالة: Phase 2 — 85%. التالي: checkout.html v6.0. أكمل من حيث توقفت."
+> "هذا دستور المشروع v18.1. اقرأه كاملًا، وابدأ بملحق مطابقة الواقع 0.1، ولا تنفذ تعديلًا على ملفات التشغيل دون موافقة."
 
 **بالتوفيق في الاستكمال! 🚀**
