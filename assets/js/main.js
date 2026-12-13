@@ -1120,13 +1120,9 @@ async function addToCart(productId, quantity = 1, customPrice = null) {
       return false;
     }
 
-    if (
-      !isWholesaleUser &&
-      existingQty + quantity > (product.stockQuantity || 0)
-    ) {
-      showToast(`المخزون ${product.stockQuantity || 0} فقط`, 'warning');
-      return false;
-    }
+    // Retail availability is branch-specific and is authoritatively checked at checkout.
+    // Do not block cart additions using the legacy products.stockQuantity field.
+
 
     if (existing.empty) {
       await db.collection(COLLECTIONS.CART).add({
@@ -1138,7 +1134,6 @@ async function addToCart(productId, quantity = 1, customPrice = null) {
         unit: product.unit || 'قطعة',
         price,
         maxOrder: product.maxOrder || null,
-        stockQuantity: product.stockQuantity || 0,
         storeType: isWholesaleUser ? 'wholesale' : 'retail',
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -1188,7 +1183,6 @@ async function addToGuestCart(productId, quantity, customPrice) {
         quantity,
         unit: product.unit || 'قطعة',
         price: customPrice || product.retailPrice || 0,
-        stockQuantity: product.stockQuantity || 0,
         maxOrder: product.maxOrder || null,
         addedAt: new Date().toISOString()
       });
