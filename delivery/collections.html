@@ -804,6 +804,7 @@
     let _currentFilter = 'all';
     let _searchTerm = '';
     let _unsub = null;
+    let _agentUnsub = null;
 
     // ============================================================
     // 🚀 Init
@@ -833,6 +834,7 @@
       renderCurrentCash();
 
       loadCollections();
+      loadAgentSummary();
     });
 
     // ============================================================
@@ -841,11 +843,35 @@
     function renderCurrentCash() {
       const el = document.getElementById('currentCash');
       if (!el) return;
-      const cash = _agent.currentCashOnHand || 0;
+      const cash = Number(_agent.currentCashOnHand ?? 0);
       el.innerHTML = `${cash.toLocaleString('en-US', { maximumFractionDigits: 0 })} <small>ج.م</small>`;
 
       const deliveredEl = document.getElementById('statTotalDelivered');
       if (deliveredEl) deliveredEl.textContent = _agent.totalDelivered || 0;
+    }
+
+    // ============================================================
+    // 🔄 مزامنة رصيد المندوب وإحصائياته من المصدر الأساسي
+    // ============================================================
+    function loadAgentSummary() {
+      if (_agentUnsub) _agentUnsub();
+
+      _agentUnsub = db.collection('delivery_agents')
+        .doc(_agentId)
+        .onSnapshot(snapshot => {
+          if (!snapshot.exists) {
+            showToast('تعذر العثور على سجل المندوب المالي', 'warning');
+            return;
+          }
+
+          // بيانات Firestore هي المرجع الأحدث؛ localStorage مجرد نسخة جلسة.
+          _agent = { ..._agent, ...snapshot.data() };
+          renderCurrentCash();
+          updateStats();
+        }, error => {
+          console.error('loadAgentSummary error:', error);
+          showToast('تعذر تحديث رصيد المندوب لحظيًا', 'warning');
+        });
     }
 
     // ============================================================
@@ -898,21 +924,25 @@
       let settleCount = 0;
 
       _allCollections.forEach(c => {
-        const amount = c.amount || 0;
+        const amount = Number(c.amount || 0);
+
         if (c.type === 'settle') {
           totalSettled += amount;
           settleCount++;
-        } else {
-          // الافتراضي 'collect'
+          return;
+        }
+
+        // تُحسب التحصيلات المؤكدة فقط ضمن إجمالي النقد الذي دخل عهدة المندوب.
+        collectCount++;
+        if (c.status === 'confirmed') {
           totalCollected += amount;
-          collectCount++;
         }
       });
 
       // تحديث الكروت
       setText('statTotalCollected', totalCollected.toLocaleString('en-US', { maximumFractionDigits: 0 }));
       setText('statTotalSettled', totalSettled.toLocaleString('en-US', { maximumFractionDigits: 0 }));
-      setText('statTotalDelivered', _agent.totalDelivered || collectCount);
+      setText('statTotalDelivered', Number(_agent.totalDelivered ?? collectCount));
 
       // التبويبات
       setText('tabAll', _allCollections.length);
@@ -923,7 +953,7 @@
       // الكاش الحالي (نستخدم اللي في الـ agent لأنه الأدق)
       const currentCashEl = document.getElementById('currentCash');
       if (currentCashEl) {
-        const cash = _agent.currentCashOnHand || (totalCollected - totalSettled);
+        const cash = Number(_agent.currentCashOnHand ?? (totalCollected - totalSettled));
         currentCashEl.innerHTML = `${cash.toLocaleString('en-US', { maximumFractionDigits: 0 })} <small>ج.م</small>`;
       }
     }
@@ -1124,6 +1154,12 @@
         return '—';
       }
     }
+
+    // إيقاف مستمعات Firestore عند مغادرة الصفحة لتجنب الاشتراكات المتراكمة.
+    window.addEventListener('beforeunload', () => {
+      if (_unsub) _unsub();
+      if (_agentUnsub) _agentUnsub();
+    });
 
     // تصدير
     window.setFilter = setFilter;
