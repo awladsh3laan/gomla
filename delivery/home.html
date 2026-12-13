@@ -12,7 +12,7 @@
 
   <style>
     /* ============================================================
-       🚚 لوحة الموصل - v1.0
+       🚚 لوحة الموصل - v1.1
        ============================================================ */
     :root {
       --del-green-1: #064e3b;
@@ -602,6 +602,8 @@
       font-weight: 700;
     }
 
+    .dh-form-hint { display:block; margin-top:6px; color:var(--gray-500); font-size:.75rem; line-height:1.6; }
+
     .dh-modal-note {
       display: flex;
       gap: 8px;
@@ -868,14 +870,34 @@
         </div>
 
         <div class="form-group">
-          <label><i class="fas fa-money-bill-wave"></i> المبلغ المُحصَّل فعلياً</label>
-          <input type="number" id="collectInput" min="0" step="1" placeholder="0" inputmode="numeric">
+          <label for="collectInput"><i class="fas fa-money-bill-wave"></i> المبلغ المُحصَّل فعلياً</label>
+          <input
+            type="number"
+            id="collectInput"
+            min="0"
+            step="0.01"
+            placeholder="0"
+            inputmode="decimal"
+            oninput="toggleCollectionReason()"
+          >
+        </div>
+
+        <!-- سبب النقص إلزامي فقط عندما يكون التحصيل أقل من إجمالي الطلب. -->
+        <div class="form-group" id="collectReasonGroup" style="display:none;">
+          <label for="collectReasonInput"><i class="fas fa-comment-alt"></i> سبب نقص التحصيل</label>
+          <textarea
+            id="collectReasonInput"
+            rows="3"
+            maxlength="500"
+            placeholder="اكتب سبب عدم تحصيل كامل المبلغ..."
+          ></textarea>
+          <small class="dh-form-hint">لن يمكن تأكيد التسليم قبل تسجيل سبب واضح للنقص.</small>
         </div>
 
         <div class="dh-modal-note">
           <i class="fas fa-info-circle"></i>
           <div>
-            <strong>ملاحظة:</strong> يمكنك تحصيل المبلغ كاملاً أو أقل. لو حصّلت أقل، اتأكد إنك كتبت السبب في ملاحظات الأوردر.
+            <strong>تنبيه:</strong> أي مبلغ أقل من الإجمالي يتطلب تسجيل سبب النقص، وسيظهر السبب في سجل التحصيل.
           </div>
         </div>
       </div>
@@ -1154,184 +1176,174 @@
     }
 
     // ============================================================
-    // 📦 استلام الأوردر
+    // 📦 استلام الأوردر — تنفيذ ذري عبر الدالة المشتركة في main.js
     // ============================================================
     async function pickUpOrder(orderId) {
       if (!confirm('هل استلمت الأوردر من المخزن؟')) return;
 
       try {
-        await db.collection('orders').doc(orderId).update({
-          deliveryStatus: 'picked_up',
-          deliveryAgentId: _agentId,
-          deliveryAgentName: _agent.name || '',
-          deliveryAgentPhone: _agent.phone || '',
-          pickedUpAt: firebase.firestore.FieldValue.serverTimestamp(),
-          status: 'shipped',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        await processDeliveryOrderTransition({
+          orderId,
+          agentId: _agentId,
+          action: 'pickup'
         });
 
-        // تحديث إحصائيات الموصل
-        try {
-          await db.collection('delivery_agents').doc(_agentId).update({
-            pendingOrdersCount: firebase.firestore.FieldValue.increment(1),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-        } catch (e) { console.warn('agent stats update failed:', e); }
-
-        showToast('تم استلام الأوردر', 'success');
-
+        showToast('تم استلام الأوردر وتحديث حالة المندوب', 'success');
       } catch (err) {
         console.error('pickUpOrder error:', err);
-        showToast('فشل التحديث', 'error');
+        showToast(err.message || 'تعذر استلام الأوردر', 'error');
       }
     }
 
     // ============================================================
-    // 💰 Modal تحصيل المبلغ
+    // 💰 نافذة تحصيل المبلغ
     // ============================================================
     function openCollectModal(orderId) {
-      const order = _orders.find(o => o.id === orderId);
-      if (!order) return;
+      const order = _orders.find(item => item.id === orderId);
+      if (!order) {
+        showToast('تعذر العثور على بيانات الأوردر', 'warning');
+        return;
+      }
 
       _currentCollectOrder = order;
 
-      const totalAmount = order.grandTotal || order.total || 0;
+      const totalAmount = Number(order.grandTotal || order.total || 0);
       const orderNum = order.id.slice(-8).toUpperCase();
 
       document.getElementById('collectOrderNum').textContent = '#' + orderNum;
-      document.getElementById('collectAmount').innerHTML = `${totalAmount.toFixed(0)} <small>ج.م</small>`;
-      document.getElementById('collectInput').value = totalAmount.toFixed(0);
+      document.getElementById('collectAmount').innerHTML =
+        totalAmount.toFixed(2) + ' <small>ج.م</small>';
+
+      document.getElementById('collectInput').value = totalAmount.toFixed(2);
+      document.getElementById('collectReasonInput').value = '';
+      toggleCollectionReason();
 
       document.getElementById('collectModal').classList.add('show');
       document.body.style.overflow = 'hidden';
     }
 
+    /**
+     * إظهار حقل السبب فقط عند وجود فرق بين المطلوب والمبلغ المحصل.
+     * يظل التحقق النهائي داخل المعاملة المشتركة ولا يعتمد على الواجهة وحدها.
+     */
+    function toggleCollectionReason() {
+      const input = document.getElementById('collectInput');
+      const reasonGroup = document.getElementById('collectReasonGroup');
+
+      if (!input || !reasonGroup || !_currentCollectOrder) return;
+
+      const totalAmount = Number(
+        _currentCollectOrder.grandTotal || _currentCollectOrder.total || 0
+      );
+      const collectedAmount = Number(input.value);
+      const isShortCollection =
+        Number.isFinite(collectedAmount) && collectedAmount < totalAmount;
+
+      reasonGroup.style.display = isShortCollection ? 'block' : 'none';
+    }
+
     function closeCollectModal(event) {
       if (event && event.target !== event.currentTarget) return;
+
       document.getElementById('collectModal').classList.remove('show');
       document.body.style.overflow = '';
       _currentCollectOrder = null;
     }
 
+    /**
+     * تأكيد التسليم والتحصيل:
+     * 1) التحقق من المبلغ وسبب النقص.
+     * 2) تنفيذ الطلب والسجل والرصيد والإحصائيات في معاملة واحدة.
+     * 3) إرسال إشعار العميل بعد نجاح المعاملة فقط.
+     */
     async function confirmCollect() {
       if (!_currentCollectOrder) return;
 
       const input = document.getElementById('collectInput');
-      const collected = parseFloat(input.value) || 0;
-      const totalAmount = _currentCollectOrder.grandTotal || _currentCollectOrder.total || 0;
-
-      if (collected < 0) {
-        showToast('ادخل مبلغ صحيح', 'warning');
-        return;
-      }
-      if (collected > totalAmount) {
-        showToast(`المبلغ أكبر من الإجمالي (${totalAmount} ج.م)`, 'warning');
-        return;
-      }
-
+      const reasonInput = document.getElementById('collectReasonInput');
       const btn = document.getElementById('collectConfirmBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التنفيذ...';
+
+      const rawAmount = input.value.trim();
+      const collected = Number(rawAmount);
+      const totalAmount = Number(
+        _currentCollectOrder.grandTotal || _currentCollectOrder.total || 0
+      );
+      const collectionNotes = reasonInput.value.trim();
+
+      if (rawAmount === '' || !Number.isFinite(collected) || collected < 0) {
+        showToast('أدخل مبلغ التحصيل بصورة صحيحة', 'warning');
+        input.focus();
+        return;
+      }
+
+      if (collected > totalAmount) {
+        showToast('المبلغ أكبر من إجمالي الطلب', 'warning');
+        input.focus();
+        return;
+      }
+
+      if (collected < totalAmount && !collectionNotes) {
+        showToast('اكتب سبب نقص التحصيل أولاً', 'warning');
+        reasonInput.focus();
+        return;
+      }
 
       const order = _currentCollectOrder;
       const orderId = order.id;
 
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التنفيذ...';
+
       try {
-        // 1) تحديث الأوردر
-        await db.collection('orders').doc(orderId).update({
-          deliveryStatus: 'delivered',
-          deliveredAt: firebase.firestore.FieldValue.serverTimestamp(),
-          status: 'delivered',
-          cashCollected: collected,
-          cashCollectedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          paid: collected,
-          remaining: totalAmount - collected,
-          paymentStatus: collected >= totalAmount ? 'paid' : 'partial',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        const result = await processDeliveryOrderTransition({
+          orderId,
+          agentId: _agentId,
+          action: 'collect',
+          collectedAmount: collected,
+          collectionNotes
         });
 
-        // 2) تسجيل تحصيل
-        await db.collection('delivery_collections').add({
-          deliveryAgentId: _agentId,
-          deliveryAgentName: _agent.name || '',
-          orderId: orderId,
-          orderNumber: '#' + orderId.slice(-8).toUpperCase(),
-          amount: collected,
-          type: 'collect',
-          method: _currentCollectOrder.paymentMethod || 'cash',
-          status: 'confirmed',
-          notes: '',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        _agent = { ..._agent, ...result.agentStats };
 
-        // 3) تحديث رصيد الموصل
-        const userRef = db.collection('delivery_agents').doc(_agentId);
-        const userDoc = await userRef.get();
-
-        if (userDoc.exists) {
-          const agentData = userDoc.data();
-          const newCash = (agentData.currentCashOnHand || 0) + collected;
-          const newDelivered = (agentData.totalDelivered || 0) + 1;
-          const newCollected = (agentData.totalCollected || 0) + collected;
-          const newPending = Math.max(0, (agentData.pendingOrdersCount || 0) - 1);
-
-          await userRef.update({
-            currentCashOnHand: newCash,
-            totalDelivered: newDelivered,
-            totalCollected: newCollected,
-            pendingOrdersCount: newPending,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-
-          // تحديث localStorage
-          _agent.currentCashOnHand = newCash;
-          _agent.totalDelivered = newDelivered;
-          _agent.totalCollected = newCollected;
-          localStorage.setItem('deliveryData', JSON.stringify(_agent));
-
-          // تحديث الـ Header
-          const statCash = document.getElementById('statCash');
-          if (statCash) {
-            statCash.textContent = newCash.toLocaleString('en-US', { maximumFractionDigits: 0 });
-          }
-
-          // تحديث delivery_lookup
-          if (_agent.code) {
-            try {
-              await db.collection('delivery_lookup').doc(_agent.code).update({
-                currentCashOnHand: newCash,
-                totalDelivered: newDelivered,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-            } catch (e) { console.warn('lookup update failed:', e); }
-          }
+        const statCash = document.getElementById('statCash');
+        if (statCash) {
+          statCash.textContent = Number(result.agentStats.currentCashOnHand || 0)
+            .toLocaleString('en-US', { maximumFractionDigits: 2 });
         }
 
-        // 4) إشعار للعميل
         if (order.customerId) {
           try {
             await db.collection('customer_notifications').add({
               userId: order.customerId,
               type: 'order_delivered',
               title: 'تم تسليم طلبك',
-              body: `تم تسليم الأوردر #${orderId.slice(-8).toUpperCase()} بنجاح. شكراً لثقتك.`,
+              body: 'تم تسليم الأوردر #' + orderId.slice(-8).toUpperCase() + ' بنجاح.',
               read: false,
               createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
-          } catch (e) { console.warn('notification failed:', e); }
+          } catch (notificationError) {
+            console.warn('تعذر إرسال إشعار التسليم:', notificationError);
+          }
         }
 
-        // 5) log activity
         if (typeof logActivity === 'function') {
-          logActivity('تسليم أوردر', `#${orderId.slice(-8).toUpperCase()} - ${collected} ج.م`);
+          logActivity(
+            'تسليم أوردر',
+            '#' + orderId.slice(-8).toUpperCase() + ' - تحصيل ' + collected + ' ج.م'
+          );
         }
 
-        showToast('تم التسليم والتحصيل بنجاح', 'success');
-        closeCollectModal();
+        showToast(
+          result.shortfall > 0
+            ? 'تم التسليم وتسجيل التحصيل الجزئي وسبب النقص'
+            : 'تم التسليم والتحصيل بنجاح',
+          'success'
+        );
 
+        closeCollectModal();
       } catch (err) {
         console.error('confirmCollect error:', err);
-        showToast('فشل التنفيذ', 'error');
+        showToast(err.message || 'فشل تنفيذ التحصيل', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-check"></i> تأكيد التسليم والتحصيل';
@@ -1339,52 +1351,45 @@
     }
 
     // ============================================================
-    // ✅ تسليم بدون تحصيل (إنستا باي / محفظة)
+    // ✅ تسليم الطلب المدفوع مسبقًا دون تحصيل نقدي
     // ============================================================
     async function deliverOrder(orderId) {
       if (!confirm('هل تم تسليم الأوردر للعميل؟')) return;
 
+      const order = _orders.find(item => item.id === orderId);
+      if (!order) {
+        showToast('تعذر العثور على بيانات الأوردر', 'warning');
+        return;
+      }
+
       try {
-        await db.collection('orders').doc(orderId).update({
-          deliveryStatus: 'delivered',
-          deliveredAt: firebase.firestore.FieldValue.serverTimestamp(),
-          status: 'delivered',
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        const result = await processDeliveryOrderTransition({
+          orderId,
+          agentId: _agentId,
+          action: 'deliver_without_cash'
         });
 
-        // تحديث الإحصائيات
-        const userRef = db.collection('delivery_agents').doc(_agentId);
-        const userDoc = await userRef.get();
+        _agent = { ..._agent, ...result.agentStats };
 
-        if (userDoc.exists) {
-          const agentData = userDoc.data();
-          const newDelivered = (agentData.totalDelivered || 0) + 1;
-          const newPending = Math.max(0, (agentData.pendingOrdersCount || 0) - 1);
-
-          await userRef.update({
-            totalDelivered: newDelivered,
-            pendingOrdersCount: newPending,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-
-          _agent.totalDelivered = newDelivered;
-          localStorage.setItem('deliveryData', JSON.stringify(_agent));
-
-          if (_agent.code) {
-            try {
-              await db.collection('delivery_lookup').doc(_agent.code).update({
-                totalDelivered: newDelivered,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-            } catch (e) {}
+        if (order.customerId) {
+          try {
+            await db.collection('customer_notifications').add({
+              userId: order.customerId,
+              type: 'order_delivered',
+              title: 'تم تسليم طلبك',
+              body: 'تم تسليم الأوردر #' + orderId.slice(-8).toUpperCase() + ' بنجاح.',
+              read: false,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          } catch (notificationError) {
+            console.warn('تعذر إرسال إشعار التسليم:', notificationError);
           }
         }
 
-        showToast('تم التسليم بنجاح', 'success');
-
+        showToast('تم التسليم بنجاح دون إضافة نقدية للمندوب', 'success');
       } catch (err) {
         console.error('deliverOrder error:', err);
-        showToast('فشل التحديث', 'error');
+        showToast(err.message || 'فشل تحديث حالة التسليم', 'error');
       }
     }
 
