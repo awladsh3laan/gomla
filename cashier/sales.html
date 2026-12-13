@@ -3363,26 +3363,83 @@ setTimeout(() => {
   // ============================================================
   // Checkout
   // ============================================================
+  function getPendingSaleReference(payload) {
+    const fingerprint = JSON.stringify({
+      branchId: payload.branchId,
+      customerId: payload.customerId || null,
+      saleType: payload.saleType,
+      paymentMethod: payload.paymentMethod,
+      paid: payload.paid,
+      total: payload.total,
+      discountType: payload.discountType,
+      discountValue: payload.discountValue,
+      items: payload.items.map(item => ({
+        productId: item.productId,
+        qty: Number(item.qty),
+        price: Number(item.price || item.unitPrice || 0),
+        subtotal: Number(item.subtotal || 0)
+      }))
+    });
+
+    const storageKey = 'cashier_pending_sale_v1';
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+      if (saved && saved.fingerprint === fingerprint && saved.saleId) {
+        return {
+          ref: db.collection('cashier_sales').doc(saved.saleId),
+          storageKey,
+          fingerprint
+        };
+      }
+    } catch (error) {
+      console.warn('Could not read pending sale key:', error);
+    }
+
+    const ref = db.collection('cashier_sales').doc();
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ saleId: ref.id, fingerprint }));
+    } catch (error) {
+      console.warn('Could not persist pending sale key:', error);
+    }
+    return { ref, storageKey, fingerprint };
+  }
+
+  // ============================================================
+  // Checkout — atomic sale + inventory + debt + branch cash
+  // ============================================================
   async function confirmCheckout() {
     if (!posState.cart.length) return;
 
     const btn = document.querySelector('#paymentModal .btn-success');
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...'; }
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+    }
 
     try {
-      const subtotal = posState.cart.reduce((s, x) => s + x.subtotal, 0);
+      const subtotal = posState.cart.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
       let discount = 0;
-      if (posState.discountType === 'percent') discount = subtotal * (posState.discountValue / 100);
-      else if (posState.discountType === 'fixed') discount = Math.min(posState.discountValue, subtotal);
+      if (posState.discountType === 'percent') {
+        discount = subtotal * (posState.discountValue / 100);
+      } else if (posState.discountType === 'fixed') {
+        discount = Math.min(posState.discountValue, subtotal);
+      }
       const afterDiscount = subtotal - discount;
       const walletFee = posState.paymentMethod === 'wallet' ? afterDiscount * 0.01 : 0;
-      const total = afterDiscount + walletFee;
-      const paid = parseFloat(document.getElementById('paidAmount')?.value) || 0;
-      const remaining = paid - total;
+      const total = Number((afterDiscount + walletFee).toFixed(2));
+      const paid = Number(document.getElementById('paidAmount')?.value) || 0;
+      const remaining = Number((paid - total).toFixed(2));
+
+      if (!Number.isFinite(total) || total < 0 || !Number.isFinite(paid) || paid < 0) {
+        throw new Error('قيمة الفاتورة أو المبلغ المدفوع غير صحيح');
+      }
 
       if (posState.paymentMethod !== 'credit' && paid < total) {
         if (!confirm('المبلغ المدفوع أقل من الإجمالي. هل تريد المتابعة كمديونية؟')) {
-          if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد البيع'; }
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد البيع';
+          }
           return;
         }
       }
@@ -3390,66 +3447,176 @@ setTimeout(() => {
       const custName = document.getElementById('custNameInput')?.value.trim() || '';
       const custPhone = document.getElementById('custPhoneInput')?.value.trim() || '';
       const custAddress = document.getElementById('custAddressInput')?.value.trim() || '';
-
       let customerId = posState.customer?.id || null;
+      let newCustomerRef = null;
+
       if (posState.saleType !== 'daily' && custName && custPhone && !customerId) {
-        const newCust = {
-          branchId: posState.branchId, name: custName, phone: custPhone, address: custAddress,
-          type: posState.saleType, totalDebt: 0, totalPurchases: 0, invoiceCount: 0,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-          lastInvoiceAt: firebase.firestore.FieldValue.serverTimestamp()
-        };
-        const ref = await db.collection('branch_customers').add(newCust);
-        customerId = ref.id;
-        posState.customer = { id: customerId, ...newCust };
+        newCustomerRef = db.collection('branch_customers').doc();
+        customerId = newCustomerRef.id;
       }
 
       const invoice = {
-        branchId: posState.branchId, branchName: posState.branchName,
-        cashierId: posState.userId, cashierName: posState.userName,
-        customerId, customerName: custName || 'عميل يومي', customerPhone: custPhone,
-        saleType: posState.saleType, items: posState.cart,
-        subtotal, discount, walletFee, total, paid, remaining,
-        paymentMethod: posState.paymentMethod, debtDistribution: posState.debtDistribution,
-        status: 'completed', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        branchId: posState.branchId,
+        branchName: posState.branchName,
+        cashierId: posState.userId,
+        cashierName: posState.userName,
+        customerId,
+        customerName: custName || posState.customer?.name || 'عميل يومي',
+        customerPhone: custPhone || posState.customer?.phone || '',
+        saleType: posState.saleType,
+        items: posState.cart.map(item => ({ ...item })),
+        subtotal,
+        discount,
+        walletFee,
+        total,
+        paid,
+        remaining,
+        paymentMethod: posState.paymentMethod,
+        debtDistribution: posState.debtDistribution,
+        status: 'completed',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
-      const invRef = await db.collection('cashier_sales').add(invoice);
-
-      // Update inventory
-      const batch = db.batch();
+      // Aggregate duplicate cart lines so each inventory document is read and updated once.
+      const stockByProduct = new Map();
       posState.cart.forEach(item => {
-        const invDocId = posState.invMap[item.productId]?.id;
-        if (invDocId) {
-          const ref = db.collection('branch_inventory').doc(invDocId);
-          batch.update(ref, { piecesQty: firebase.firestore.FieldValue.increment(-item.qty) });
+        const productId = item.productId;
+        const qty = Number(item.qty);
+        if (!productId || !Number.isFinite(qty) || qty <= 0) {
+          throw new Error('يوجد صنف بكمية غير صحيحة في الفاتورة');
+        }
+        const invDocId = posState.invMap[productId]?.id;
+        if (!invDocId) throw new Error('لا يوجد سجل مخزون لهذا المنتج في الفرع: ' + (item.name || productId));
+        const existing = stockByProduct.get(productId);
+        if (existing) {
+          existing.qty += qty;
+        } else {
+          stockByProduct.set(productId, {
+            productId,
+            productName: item.name || productId,
+            qty,
+            ref: db.collection('branch_inventory').doc(invDocId)
+          });
         }
       });
 
-      // Update customer debt
-      if (customerId && remaining < 0) {
-        batch.update(db.collection('branch_customers').doc(customerId), {
-          totalDebt: firebase.firestore.FieldValue.increment(Math.abs(remaining))
+      const stockEntries = Array.from(stockByProduct.values());
+      const branchRef = db.collection('branches').doc(posState.branchId);
+      const customerRef = newCustomerRef || (customerId ? db.collection('branch_customers').doc(customerId) : null);
+      const pendingSale = getPendingSaleReference({
+        branchId: posState.branchId,
+        customerId,
+        saleType: posState.saleType,
+        paymentMethod: posState.paymentMethod,
+        paid,
+        total,
+        discountType: posState.discountType,
+        discountValue: posState.discountValue,
+        items: posState.cart
+      });
+
+      const result = await db.runTransaction(async transaction => {
+        // A stable document ID prevents a retry from recording the same sale twice.
+        const existingSale = await transaction.get(pendingSale.ref);
+        if (existingSale.exists) return { alreadyProcessed: true };
+
+        const stockSnapshots = [];
+        for (const entry of stockEntries) {
+          stockSnapshots.push({
+            entry,
+            snapshot: await transaction.get(entry.ref)
+          });
+        }
+
+        const branchSnap = await transaction.get(branchRef);
+        if (!branchSnap.exists) throw new Error('الفرع المحدد غير موجود');
+
+        let customerSnap = null;
+        if (customerRef && !newCustomerRef) {
+          customerSnap = await transaction.get(customerRef);
+          if (!customerSnap.exists) throw new Error('العميل المحدد غير موجود في هذا الفرع');
+          const customerBranchId = customerSnap.data().branchId;
+          if (customerBranchId && customerBranchId !== posState.branchId) {
+            throw new Error('لا يمكن تسجيل البيع على عميل تابع لفرع آخر');
+          }
+        }
+
+        // All transaction reads are completed before the first write.
+        const stockUpdates = stockSnapshots.map(({ entry, snapshot }) => {
+          if (!snapshot.exists) throw new Error('سجل المخزون غير موجود للصنف: ' + entry.productName);
+          const data = snapshot.data();
+          const piecesQty = Number(data.piecesQty) || 0;
+          const reservedQty = Number(data.reservedQty) || 0;
+          const availableQty = data.availableQty != null
+            ? Number(data.availableQty)
+            : Math.max(0, piecesQty - reservedQty);
+
+          if (!Number.isFinite(availableQty) || entry.qty > availableQty || entry.qty > piecesQty) {
+            throw new Error('الكمية المطلوبة غير متاحة للصنف: ' + entry.productName);
+          }
+
+          const update = { piecesQty: Number((piecesQty - entry.qty).toFixed(3)) };
+          if (data.availableQty != null) {
+            update.availableQty = Number((availableQty - entry.qty).toFixed(3));
+          }
+          return { ref: entry.ref, update };
         });
+
+        transaction.set(pendingSale.ref, invoice);
+
+        if (newCustomerRef) {
+          transaction.set(newCustomerRef, {
+            branchId: posState.branchId,
+            name: custName,
+            phone: custPhone,
+            address: custAddress,
+            type: posState.saleType,
+            totalDebt: remaining < 0 ? Math.abs(remaining) : 0,
+            totalPurchases: total,
+            invoiceCount: 1,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            lastInvoiceAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } else if (customerRef && remaining < 0) {
+          transaction.update(customerRef, {
+            totalDebt: firebase.firestore.FieldValue.increment(Math.abs(remaining)),
+            lastInvoiceAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+
+        stockUpdates.forEach(({ ref, update }) => transaction.update(ref, update));
+
+        if (posState.paymentMethod !== 'credit' && paid > 0) {
+          transaction.update(branchRef, {
+            cashBalance: firebase.firestore.FieldValue.increment(paid)
+          });
+        }
+
+        return { alreadyProcessed: false };
+      });
+
+      try {
+        const savedAttempt = JSON.parse(sessionStorage.getItem(pendingSale.storageKey) || 'null');
+        if (savedAttempt && savedAttempt.saleId === pendingSale.ref.id) {
+          sessionStorage.removeItem(pendingSale.storageKey);
+        }
+      } catch (error) {
+        console.warn('Could not clear pending sale key:', error);
       }
 
-      // Update branch cash
-      if (posState.paymentMethod !== 'credit' && paid > 0) {
-        batch.update(db.collection('branches').doc(posState.branchId), {
-          cashBalance: firebase.firestore.FieldValue.increment(paid)
-        });
+      if (result.alreadyProcessed) {
+        if (window.showToast) window.showToast('ℹ️ تم تسجيل هذه الفاتورة مسبقًا؛ لم يتم خصم المخزون مرة أخرى', 'success');
+      } else if (window.showToast) {
+        window.showToast('✅ تم حفظ الفاتورة #' + pendingSale.ref.id.slice(-6), 'success');
       }
-
-      await batch.commit();
-
-      if (window.showToast) window.showToast('✅ تم حفظ الفاتورة #' + invRef.id.slice(-6), 'success');
       if (typeof playBeep === 'function') playBeep(1800, 200);
 
-      // Reset
       posState.cart = [];
       posState.customer = null;
-      posState.discountType = ''; posState.discountValue = 0;
-      posState.paymentMethod = 'cash'; posState.debtDistribution = 'invoice';
+      posState.discountType = '';
+      posState.discountValue = 0;
+      posState.paymentMethod = 'cash';
+      posState.debtDistribution = 'invoice';
       posState._paidAmountUserEdited = false;
       posState.saleType = '';
       document.getElementById('custNameInput').value = '';
@@ -3468,13 +3635,15 @@ setTimeout(() => {
       updateCartFab();
       updateCartTotals();
       clearDraft();
-      loadTodaySales();
-      loadProductsAndInventory();
+      await Promise.all([loadTodaySales(), loadProductsAndInventory()]);
       renderOpsTab();
-    } catch (e) {
-      console.error('confirmCheckout:', e);
-      if (window.showToast) window.showToast('❌ فشل الحفظ: ' + e.message, 'error');
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد البيع'; }
+    } catch (error) {
+      console.error('confirmCheckout:', error);
+      if (window.showToast) window.showToast('❌ فشل البيع دون اعتماد العملية: ' + error.message, 'error');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد البيع';
+      }
     }
   }
 
