@@ -2060,39 +2060,72 @@
   }
 
   async function openDirectProductPicker() {
-    if (!trState.directSourceId) { window.showToast('اختر المصدر أولاً', 'warning'); return; }
-
-    // Load current WH stock (or from selected source — must be WH for direct)
+    if (!trState.directSourceId) {
+      window.showToast('اختر المصدر أولاً', 'warning');
+      return;
+    }
     const sourceBranch = getBranch(trState.directSourceId);
-    if (!sourceBranch?.isWarehouse) {
-      window.showToast('حالياً النقل المباشر من المخزن المركزي فقط', 'warning');
+    if (!sourceBranch || sourceBranch.active === false) {
+      window.showToast('فرع المصدر غير موجود أو غير نشط', 'warning');
       return;
     }
 
-    // Load all products with availability
     try {
-      const existing = new Set(trState.directItems.map(i => i.productId));
-      const snap = await db.collection('products').where('available', '==', true).limit(800).get();
+      const existing = new Set(trState.directItems.map(item => item.productId));
       const list = [];
-      snap.forEach(doc => {
-        const p = doc.data();
-        const ppu = p.piecesPerUnit || 1;
-        const total = (p.warehouseStock || 0) * ppu + (p.warehousePieces || 0);
-        const reserved = p.reservedPieces || 0;
-        const available = Math.max(0, total - reserved);
-        if (available > 0 && !existing.has(doc.id)) {
-          list.push({ id: doc.id, ...p, availablePieces: available });
-        }
-      });
-      list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+      const sourceIsWarehouse = sourceBranch.isWarehouse === true ||
+        sourceBranch.type === 'warehouse' || sourceBranch.id === 'WH';
 
+      if (sourceIsWarehouse) {
+        const snap = await db.collection('products')
+          .where('available', '==', true).limit(800).get();
+        snap.forEach(doc => {
+          const product = doc.data();
+          const ppu = Math.max(1, Number(product.piecesPerUnit) || 1);
+          const total = (Number(product.warehouseStock) || 0) * ppu +
+            (Number(product.warehousePieces) || 0);
+          const reserved = Number(product.reservedPieces) || 0;
+          const available = Math.max(0, total - reserved);
+          if (available > 0 && !existing.has(doc.id)) {
+            list.push({
+              id: doc.id,
+              ...product,
+              availablePieces: available,
+              sourceInventoryType: 'warehouse'
+            });
+          }
+        });
+      } else {
+        const inventorySnap = await db.collection('branch_inventory')
+          .where('branchId', '==', sourceBranch.id).limit(1500).get();
+        inventorySnap.forEach(doc => {
+          const inventory = doc.data();
+          const available = Math.max(0,
+            (Number(inventory.piecesQty) || 0) - (Number(inventory.reservedQty) || 0)
+          );
+          const productId = inventory.productId || doc.id.slice(sourceBranch.id.length + 1);
+          if (available > 0 && productId && !existing.has(productId)) {
+            list.push({
+              id: productId,
+              name: inventory.productName || productId,
+              imageUrl: inventory.productImage || '',
+              unit: inventory.unit || 'قطعة',
+              piecesPerUnit: inventory.piecesPerUnit || 1,
+              barcode: inventory.barcode || '',
+              availablePieces: available,
+              sourceInventoryType: 'branch'
+            });
+          }
+        });
+      }
+
+      list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
       renderDirectPicker(list);
-    } catch (err) {
-      console.error(err);
-      window.showToast('خطأ في تحميل المنتجات', 'error');
+    } catch (error) {
+      console.error('openDirectProductPicker:', error);
+      window.showToast('تعذر تحميل مخزون فرع المصدر: ' + error.message, 'error');
     }
   }
-
   function renderDirectPicker(list) {
     const html = `
       <div class="modal-overlay show" id="directPickerModal" onclick="closeModal('directPickerModal')">
@@ -2153,8 +2186,18 @@
   }
 
   async function submitDirectTransfer() {
-    if (!trState.directSourceId || !trState.directDestId) { window.showToast('اختر المصدر والوجهة', 'warning'); return; }
-    if (trState.directItems.length === 0) { window.showToast('أضف منتج واحد', 'warning'); return; }
+    if (!trState.directSourceId || !trState.directDestId) {
+      window.showToast('اختر المصدر والوجهة', 'warning');
+      return;
+    }
+    if (trState.directSourceId === trState.directDestId) {
+      window.showToast('لا يمكن أن يكون المصدر والوجهة نفس الفرع', 'warning');
+      return;
+    }
+    if (!trState.directItems.length) {
+      window.showToast('أضف منتجًا واحدًا على الأقل', 'warning');
+      return;
+    }
 
     const notes = (document.getElementById('directNotes')?.value || '').trim();
     const btn = document.getElementById('submitDirectBtn');
@@ -2164,69 +2207,112 @@
     try {
       const sourceBranch = getBranch(trState.directSourceId);
       const destBranch = getBranch(trState.directDestId);
-      let createdTransferId = null;
+      if (!sourceBranch || sourceBranch.active === false || !destBranch || destBranch.active === false) {
+        throw new Error('يجب اختيار فرعين نشطين كمصدر ووجهة');
+      }
 
-      await db.runTransaction(async (t) => {
-        // ===== PHASE 1: ALL READS =====
-        const productSnapshots = [];
+      await db.runTransaction(async transaction => {
+        const sourceBranchRef = db.collection('branches').doc(trState.directSourceId);
+        const destBranchRef = db.collection('branches').doc(trState.directDestId);
+        const sourceBranchSnap = await transaction.get(sourceBranchRef);
+        const destBranchSnap = await transaction.get(destBranchRef);
+        if (!sourceBranchSnap.exists || !destBranchSnap.exists) {
+          throw new Error('فرع المصدر أو الوجهة غير موجود');
+        }
+        const freshSourceBranch = sourceBranchSnap.data();
+        const freshDestBranch = destBranchSnap.data();
+        if (freshSourceBranch.active === false || freshDestBranch.active === false) {
+          throw new Error('لا يمكن النقل من فرع أو إلى فرع غير نشط');
+        }
+
+        const sourceIsWarehouse = freshSourceBranch.isWarehouse === true ||
+          freshSourceBranch.type === 'warehouse' || trState.directSourceId === 'WH';
+        const itemIds = new Set();
+        const stockReads = [];
         for (const item of trState.directItems) {
-          const pRef = db.collection('products').doc(item.productId);
-          const pDoc = await t.get(pRef);
-          if (!pDoc.exists) throw new Error(`منتج "${item.productName}" غير موجود`);
-          productSnapshots.push({ ref: pRef, data: pDoc.data(), item });
-        }
-
-        // ===== PHASE 2: ALL WRITES =====
-        const now = firebase.firestore.FieldValue.serverTimestamp();
-
-        // Deduct from WH
-        for (const ps of productSnapshots) {
-          const p = ps.data;
-          const ppu = p.piecesPerUnit || 1;
-          const currentTotal = (p.warehouseStock || 0) * ppu + (p.warehousePieces || 0);
-          const currentReserved = p.reservedPieces || 0;
-          const currentAvailable = Math.max(0, currentTotal - currentReserved);
-          if (ps.item.qty > currentAvailable) {
-            throw new Error(`الكمية المطلوبة من "${ps.item.productName}" تتجاوز المتاح (${currentAvailable})`);
+          if (!item.productId || itemIds.has(item.productId)) {
+            throw new Error('يوجد منتج مكرر أو غير صالح في قائمة النقل');
           }
-          const newTotal = currentTotal - ps.item.qty;
-          t.update(ps.ref, {
-            warehouseStock: Math.floor(newTotal / ppu),
-            warehousePieces: newTotal % ppu,
-            updatedAt: now
-          });
+          itemIds.add(item.productId);
+          const qty = Number(item.qty);
+          if (!Number.isInteger(qty) || qty <= 0) {
+            throw new Error('كمية النقل يجب أن تكون عددًا صحيحًا موجبًا');
+          }
+          const stockRef = sourceIsWarehouse
+            ? db.collection('products').doc(item.productId)
+            : db.collection('branch_inventory').doc(`${trState.directSourceId}_${item.productId}`);
+          const stockSnap = await transaction.get(stockRef);
+          if (!stockSnap.exists) {
+            throw new Error(`سجل المصدر غير موجود للصنف ${item.productName || item.productId}`);
+          }
+          stockReads.push({ ref: stockRef, data: stockSnap.data(), item, qty });
         }
 
-        // Create transfer
-        const transferRef = db.collection('transfers').doc();
-        createdTransferId = transferRef.id;
+        const now = firebase.firestore.FieldValue.serverTimestamp();
+        for (const row of stockReads) {
+          if (sourceIsWarehouse) {
+            const ppu = Math.max(1, Number(row.data.piecesPerUnit) || 1);
+            const total = (Number(row.data.warehouseStock) || 0) * ppu +
+              (Number(row.data.warehousePieces) || 0);
+            const reserved = Number(row.data.reservedPieces) || 0;
+            const available = Math.max(0, total - reserved);
+            if (row.qty > available) {
+              throw new Error(`المتاح من ${row.item.productName} هو ${available} قطعة فقط`);
+            }
+            const nextTotal = total - row.qty;
+            transaction.update(row.ref, {
+              warehouseStock: Math.floor(nextTotal / ppu),
+              warehousePieces: nextTotal % ppu,
+              updatedAt: now
+            });
+          } else {
+            const pieces = Number(row.data.piecesQty) || 0;
+            const reserved = Number(row.data.reservedQty) || 0;
+            const available = Math.max(0, pieces - reserved);
+            if (row.qty > available) {
+              throw new Error(`المتاح من ${row.item.productName} في المصدر هو ${available} قطعة فقط`);
+            }
+            const nextPieces = pieces - row.qty;
+            transaction.update(row.ref, {
+              piecesQty: nextPieces,
+              reservedQty: reserved,
+              availableQty: Math.max(0, nextPieces - reserved),
+              lastUpdated: now,
+              updatedBy: trState.adminId
+            });
+          }
+        }
 
-        const items = trState.directItems.map(i => ({
-          productId: i.productId,
-          productName: i.productName,
-          productImage: i.productImage,
-          unit: i.unit,
-          piecesPerUnit: i.piecesPerUnit,
-          requestedPieces: i.qty,
-          approvedPieces: i.qty,
+        const transferRef = db.collection('transfers').doc();
+        const items = stockReads.map(row => ({
+          productId: row.item.productId,
+          productName: row.item.productName || row.data.productName || row.item.productId,
+          productImage: row.item.productImage || row.data.productImage || '',
+          unit: row.item.unit || row.data.unit || 'قطعة',
+          piecesPerUnit: row.item.piecesPerUnit || row.data.piecesPerUnit || 1,
+          requestedPieces: row.qty,
+          approvedPieces: row.qty,
           receivedPieces: 0,
           damagedPieces: 0,
+          missingPieces: 0,
           notes: ''
         }));
+        const totalPieces = items.reduce((sum, item) => sum + item.approvedPieces, 0);
 
-        t.set(transferRef, {
+        transaction.set(transferRef, {
           id: transferRef.id,
           fromBranchId: trState.directSourceId,
-          fromBranchName: sourceBranch?.name || '',
-          fromBranchCode: sourceBranch?.code || trState.directSourceId,
+          fromBranchName: freshSourceBranch.name || sourceBranch.name || '',
+          fromBranchCode: freshSourceBranch.code || trState.directSourceId,
           toBranchId: trState.directDestId,
-          toBranchName: destBranch?.name || '',
-          toBranchCode: destBranch?.code || trState.directDestId,
+          toBranchName: freshDestBranch.name || destBranch.name || '',
+          toBranchCode: freshDestBranch.code || trState.directDestId,
           items,
-          totalRequestedPieces: items.reduce((s, i) => s + i.requestedPieces, 0),
-          totalApprovedPieces: items.reduce((s, i) => s + i.approvedPieces, 0),
+          totalRequestedPieces: totalPieces,
+          totalApprovedPieces: totalPieces,
           totalReceivedPieces: 0,
           totalDamagedPieces: 0,
+          totalMissingPieces: 0,
           status: 'in_transit',
           requestId: '',
           isDirectTransfer: true,
@@ -2234,38 +2320,41 @@
           approvedBy: trState.adminId,
           approvedByName: trState.adminName,
           approvedAt: now,
-          cancelledBy: '', cancelledByName: '', cancelledAt: null, cancelReason: '',
-          receivedBy: '', receivedByName: '', receivedByRole: '', receivedAt: null,
+          cancelledBy: '',
+          cancelledByName: '',
+          cancelledAt: null,
+          cancelReason: '',
+          receivedBy: '',
+          receivedByName: '',
+          receivedByRole: '',
+          receivedAt: null,
           receiptPrintedAt: null,
           createdAt: now,
           updatedAt: now
         });
 
-        // Notify destination
-        t.set(db.collection('admin_notifications').doc(), {
+        transaction.set(db.collection('admin_notifications').doc(), {
           userId: 'branch_' + trState.directDestId,
           branchId: trState.directDestId,
           title: '📦 بضاعة في الطريق إليك',
-          body: `نقل مباشر: ${items.length} منتج (${items.reduce((s, i) => s + i.approvedPieces, 0)} قطعة)`,
+          body: `نقل مباشر: ${items.length} منتج (${totalPieces} قطعة) من ${freshSourceBranch.name || trState.directSourceId}`,
           type: 'transfer_in_transit',
-          transferId: createdTransferId,
+          transferId: transferRef.id,
           read: false,
           createdAt: now
         });
       });
 
-      window.showToast('✅ تم بدء النقل المباشر', 'success');
+      window.showToast('✅ تم بدء النقل المباشر من المصدر المحدد', 'success');
       closeModal('directModal');
       trState.directItems = [];
-
-    } catch (err) {
-      console.error('submitDirectTransfer:', err);
-      window.showToast('❌ ' + err.message, 'error');
+    } catch (error) {
+      console.error('submitDirectTransfer:', error);
+      window.showToast('❌ ' + error.message, 'error');
       btn.disabled = false;
       btn.innerHTML = '<i class="fas fa-bolt"></i> بدء النقل المباشر';
     }
   }
-
   // ============================================================
   // Helpers
   // ============================================================
