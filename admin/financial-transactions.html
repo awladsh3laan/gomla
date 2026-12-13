@@ -2056,56 +2056,67 @@
 
       try {
         // ============================================================
-        // 1️⃣ تحديث حالة الإبلاغ
+        // 1️⃣ اعتماد/رفض الإبلاغ وتحديث المديونية في معاملة واحدة
         // ============================================================
-        const updateData = {
-          status: isApprove ? 'approved' : 'rejected',
-          reviewedBy: adminId,
-          reviewedByName: (adminData && adminData.name) || 'غير معروف',
-          reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          adminNotes: notes || (isApprove ? 'تم الاعتماد' : 'مرفوض'),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        };
-
-        await db.collection('financial_notifications').doc(report.id).update(updateData);
-
-        // ============================================================
-        // 2️⃣ إذا اعتماد: خصم من رصيد المستخدم
-        // ============================================================
-        if (isApprove && report.senderId) {
-          try {
-            const userRef = db.collection(COLLECTIONS.CUSTOMERS).doc(report.senderId);
-            const userDoc = await userRef.get();
-
-            if (userDoc.exists) {
-              const currentBalance = userDoc.data().balance || 0;
-              const amount = report.amount || 0;
-              const newBalance = currentBalance - amount;
-
-              await userRef.update({
-                balance: newBalance,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              });
-
-              // 🆕 تحديث trader_lookup لو تاجر
-              if (report.senderRole === ROLES.WHOLESALE && report.senderCode) {
-                try {
-                  await db.collection('trader_lookup').doc(report.senderCode).update({
-                    balance: newBalance,
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                  });
-                } catch (e) {
-                  console.warn('Could not update trader_lookup:', e);
-                }
-              }
-
-              console.log(`✅ Balance updated: ${currentBalance} → ${newBalance}`);
-            }
-          } catch (e) {
-            console.error('Error updating user balance:', e);
-            // نكمل بدل ما نوقف — الإبلاغ اتحدّث ع الأقل
-          }
+        const reportRef = db.collection('financial_notifications').doc(report.id);
+        const amount = Number(report.amount);
+        if (isApprove && (!Number.isFinite(amount) || amount <= 0)) {
+          throw new Error('قيمة السداد غير صحيحة');
         }
+
+        await db.runTransaction(async transaction => {
+          const freshReportSnap = await transaction.get(reportRef);
+          if (!freshReportSnap.exists) throw new Error('الإبلاغ غير موجود');
+          const freshReport = freshReportSnap.data();
+          if ((freshReport.status || 'pending') !== 'pending') {
+            throw new Error('تمت مراجعة هذا الإبلاغ بالفعل ولا يمكن تطبيقه مرة أخرى');
+          }
+
+          let userRef = null;
+          let userSnap = null;
+          let lookupRef = null;
+          let lookupSnap = null;
+          const shouldApplyBalance = isApprove &&
+            ['customer_payment', 'trader_payment'].includes(freshReport.type);
+
+          if (shouldApplyBalance) {
+            if (!freshReport.senderId) throw new Error('لا يوجد معرّف للعميل صاحب السداد');
+            userRef = db.collection(COLLECTIONS.CUSTOMERS).doc(freshReport.senderId);
+            userSnap = await transaction.get(userRef);
+            if (!userSnap.exists) throw new Error('حساب العميل غير موجود؛ لم يتم اعتماد السداد');
+
+            if (freshReport.senderRole === ROLES.WHOLESALE && freshReport.senderCode) {
+              lookupRef = db.collection('trader_lookup').doc(freshReport.senderCode);
+              lookupSnap = await transaction.get(lookupRef);
+            }
+          }
+
+          const serverNow = firebase.firestore.FieldValue.serverTimestamp();
+          transaction.update(reportRef, {
+            status: isApprove ? 'approved' : 'rejected',
+            reviewedBy: adminId,
+            reviewedByName: (adminData && adminData.name) || 'غير معروف',
+            reviewedAt: serverNow,
+            adminNotes: notes || (isApprove ? 'تم الاعتماد' : 'مرفوض'),
+            balanceApplied: shouldApplyBalance,
+            updatedAt: serverNow
+          });
+
+          if (shouldApplyBalance) {
+            const currentBalance = Number(userSnap.data().balance) || 0;
+            const newBalance = Number((currentBalance - amount).toFixed(2));
+            transaction.update(userRef, {
+              balance: newBalance,
+              updatedAt: serverNow
+            });
+            if (lookupRef && lookupSnap && lookupSnap.exists) {
+              transaction.update(lookupRef, {
+                balance: newBalance,
+                updatedAt: serverNow
+              });
+            }
+          }
+        });
 
         // ============================================================
         // 3️⃣ إشعار للمستخدم
