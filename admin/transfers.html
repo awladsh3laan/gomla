@@ -1810,39 +1810,69 @@
 
     try {
       const trRef = db.collection('transfers').doc(trId);
+      await db.runTransaction(async transaction => {
+        const trSnap = await transaction.get(trRef);
+        if (!trSnap.exists) throw new Error('الشحنة غير موجودة');
+        const transfer = trSnap.data();
+        if (transfer.status !== 'in_transit') throw new Error('لا يمكن إلغاء شحنة في هذه الحالة');
 
-      await db.runTransaction(async (t) => {
-        // ===== PHASE 1: ALL READS =====
-        const trDoc = await t.get(trRef);
-        if (!trDoc.exists) throw new Error('الشحنة غير موجودة');
-        const tr = trDoc.data();
-        if (tr.status !== 'in_transit') throw new Error('لا يمكن إلغاء شحنة في هذه الحالة');
+        const sourceBranchId = transfer.fromBranchId;
+        if (!sourceBranchId) throw new Error('لا يوجد فرع مصدر مسجل للشحنة');
+        const sourceBranchRef = db.collection('branches').doc(sourceBranchId);
+        const sourceBranchSnap = await transaction.get(sourceBranchRef);
+        const sourceBranch = sourceBranchSnap.exists ? sourceBranchSnap.data() : {};
+        const sourceIsWarehouse = sourceBranch.isWarehouse === true ||
+          sourceBranch.type === 'warehouse' || sourceBranchId === 'WH';
 
-        const productSnapshots = [];
-        for (const item of tr.items || []) {
-          const pRef = db.collection('products').doc(item.productId);
-          const pDoc = await t.get(pRef);
-          if (pDoc.exists) productSnapshots.push({ ref: pRef, data: pDoc.data(), item });
+        const requestRef = transfer.requestId
+          ? db.collection('transfer_requests').doc(transfer.requestId)
+          : null;
+        const requestSnap = requestRef ? await transaction.get(requestRef) : null;
+
+        const sourceReads = [];
+        for (const item of transfer.items || []) {
+          const qty = Number(item.approvedPieces || 0);
+          if (!item.productId || !Number.isFinite(qty) || qty < 0) {
+            throw new Error('بيانات أصناف الشحنة غير صالحة');
+          }
+          if (qty === 0) continue;
+          const sourceRef = sourceIsWarehouse
+            ? db.collection('products').doc(item.productId)
+            : db.collection('branch_inventory').doc(`${sourceBranchId}_${item.productId}`);
+          const sourceSnap = await transaction.get(sourceRef);
+          if (!sourceSnap.exists) {
+            throw new Error(`سجل مخزون المصدر غير موجود للصنف ${item.productName || item.productId}`);
+          }
+          sourceReads.push({ ref: sourceRef, data: sourceSnap.data(), qty, item });
         }
 
-        // ===== PHASE 2: ALL WRITES =====
+        // All transaction reads are complete. Restore stock to the source type.
         const now = firebase.firestore.FieldValue.serverTimestamp();
-
-        // Return items to source WH
-        for (const ps of productSnapshots) {
-          const p = ps.data;
-          const ppu = p.piecesPerUnit || 1;
-          const currentTotal = (p.warehouseStock || 0) * ppu + (p.warehousePieces || 0);
-          const newTotal = currentTotal + (ps.item.approvedPieces || 0);
-          t.update(ps.ref, {
-            warehouseStock: Math.floor(newTotal / ppu),
-            warehousePieces: newTotal % ppu,
-            updatedAt: now
-          });
+        for (const row of sourceReads) {
+          if (sourceIsWarehouse) {
+            const ppu = Math.max(1, Number(row.data.piecesPerUnit) || 1);
+            const currentTotal = (Number(row.data.warehouseStock) || 0) * ppu +
+              (Number(row.data.warehousePieces) || 0);
+            const nextTotal = currentTotal + row.qty;
+            transaction.update(row.ref, {
+              warehouseStock: Math.floor(nextTotal / ppu),
+              warehousePieces: nextTotal % ppu,
+              updatedAt: now
+            });
+          } else {
+            const pieces = Number(row.data.piecesQty) || 0;
+            const reserved = Number(row.data.reservedQty) || 0;
+            const nextPieces = pieces + row.qty;
+            transaction.update(row.ref, {
+              piecesQty: nextPieces,
+              availableQty: Math.max(0, nextPieces - reserved),
+              lastUpdated: now,
+              updatedBy: trState.adminId
+            });
+          }
         }
 
-        // Update transfer
-        t.update(trRef, {
+        transaction.update(trRef, {
           status: 'cancelled',
           cancelledBy: trState.adminId,
           cancelledByName: trState.adminName,
@@ -1851,24 +1881,19 @@
           updatedAt: now
         });
 
-        // Update request if exists
-        if (tr.requestId) {
-          const reqRef = db.collection('transfer_requests').doc(tr.requestId);
-          const reqDoc = await t.get(reqRef);
-          if (reqDoc.exists) {
-            t.update(reqRef, {
-              status: 'cancelled',
-              cancelledAt: now,
-              cancelReason: reason,
-              updatedAt: now
-            });
-          }
+        if (requestRef && requestSnap?.exists) {
+          transaction.update(requestRef, {
+            status: 'cancelled',
+            cancelledAt: now,
+            cancelledBy: trState.adminId,
+            cancelReason: reason,
+            updatedAt: now
+          });
         }
       });
 
-      window.showToast('✅ تم إلغاء النقل وإرجاع الكميات', 'success');
+      window.showToast('✅ تم إلغاء النقل وإرجاع الكميات إلى المصدر', 'success');
       closeModal('cancelTransferModal');
-
     } catch (err) {
       console.error('confirmCancelTransfer:', err);
       window.showToast('❌ ' + err.message, 'error');
@@ -1876,7 +1901,6 @@
       btn.innerHTML = '<i class="fas fa-ban"></i> تأكيد الإلغاء';
     }
   }
-
   // ============================================================
   // Direct Transfer Modal
   // ============================================================
