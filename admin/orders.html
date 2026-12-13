@@ -3681,125 +3681,170 @@
     // ✅ إصلاح: كل القراءات قبل كل الكتابات
     // ============================================================
     async function confirmReturn(orderId) {
-      const order = orState.orders.find(o => o.id === orderId);
-      if (!order) {
+      const order = orState.orders.find(item => item.id === orderId);
+      if (!order) return;
+
+      const reason = document.getElementById('returnReason')?.value || '';
+      const refundMethod = document.getElementById('refundMethod')?.value || '';
+      const notes = (document.getElementById('returnNotes')?.value || '').trim();
+      if (!reason) {
+        window.showToast('يرجى اختيار سبب المرتجع', 'warning');
+        return;
+      }
+      if (!['cash', 'instapay', 'wallet', 'credit_note'].includes(refundMethod)) {
+        window.showToast('طريقة رد المبلغ غير صحيحة', 'warning');
         return;
       }
 
-      const reason = document.getElementById('returnReason').value;
-      const refundMethod = document.getElementById('refundMethod').value;
-      const notes = (document.getElementById('returnNotes').value || '').trim();
-
-      const returnItems = [];
-      let refundTotal = 0;
-
-      (order.items || []).forEach((item, idx) => {
-        const check = document.querySelector(`.return-item-check[data-idx="${idx}"]`);
-        const qtyInput = document.querySelector(`.return-item-qty[data-idx="${idx}"]`);
-
-        if (!check || !qtyInput || !check.checked) {
-          return;
-        }
-
-        const qty = Math.min(parseInt(qtyInput.value) || 0, item.quantity || 0);
-        if (qty <= 0) {
-          return;
-        }
-
-        returnItems.push({
-          productId: item.productId,
-          productName: item.productName,
-          imageUrl: item.imageUrl,
-          quantity: qty,
-          unit: item.unit,
-          price: item.price,
-          total: qty * (item.price || 0)
-        });
-
-        refundTotal += qty * (item.price || 0);
+      const requestedItems = [];
+      (order.items || []).forEach((item, index) => {
+        const check = document.querySelector(`.return-item-check[data-idx="${index}"]`);
+        const qtyInput = document.querySelector(`.return-item-qty[data-idx="${index}"]`);
+        if (!check?.checked || !qtyInput) return;
+        const qty = Number(qtyInput.value);
+        if (!Number.isInteger(qty) || qty <= 0) return;
+        requestedItems.push({ orderItemIndex: index, productId: item.productId, quantity: qty });
       });
 
-      if (returnItems.length === 0) {
-        window.showToast('اختر منتج واحد', 'warning');
+      if (!requestedItems.length) {
+        window.showToast('اختر منتجًا وحدد كمية صحيحة للمرتجع', 'warning');
         return;
       }
-
-      const maxRefund = (order.total || 0) - (order.refundedAmount || 0);
-      if (refundTotal > maxRefund) {
-        window.showToast(`الحد ${maxRefund.toFixed(2)} ج`, 'warning');
-        return;
-      }
-
-      if (!confirm(`تأكيد المرتجع؟\nالإجمالي: ${refundTotal.toFixed(2)} ج`)) {
-        return;
-      }
+      if (!confirm('تأكيد تسجيل المرتجع بالكميات المحددة؟')) return;
 
       try {
-        const ref = db.collection('orders').doc(orderId);
-        const isWholesale = order.storeType === 'wholesale';
-        const branchId = order.branchId || 'RGB';
-        const now = firebase.firestore.FieldValue.serverTimestamp();
-
-        await db.runTransaction(async t => {
-          // ════════════ المرحلة 1: كل القراءات ════════════
-          const snap = await t.get(ref);
-          if (!snap.exists) {
-            throw new Error('الطلب غير موجود');
+        const orderRef = db.collection('orders').doc(orderId);
+        const committed = await db.runTransaction(async transaction => {
+          const orderSnap = await transaction.get(orderRef);
+          if (!orderSnap.exists) throw new Error('الطلب غير موجود');
+          const freshOrder = orderSnap.data();
+          if (!Array.isArray(freshOrder.items) || !freshOrder.items.length) {
+            throw new Error('الطلب لا يحتوي على أصناف قابلة للمرتجع');
           }
 
-          const o = snap.data();
+          // Read prior returns inside the same transaction to prevent returning the same pieces twice.
+          const priorReturnsSnap = await transaction.get(
+            db.collection('returns').where('orderId', '==', orderId)
+          );
+          const returnedByProduct = new Map();
+          priorReturnsSnap.forEach(returnDoc => {
+            const prior = returnDoc.data();
+            if (['rejected', 'cancelled'].includes(prior.status)) return;
+            (prior.items || []).forEach(item => {
+              const qty = Number(item.quantity || 0);
+              if (item.productId && Number.isFinite(qty) && qty > 0) {
+                returnedByProduct.set(item.productId, (returnedByProduct.get(item.productId) || 0) + qty);
+              }
+            });
+          });
 
-          const productReads = [];
-          const inventoryReads = [];
-
-          for (const ri of returnItems) {
-            if (isWholesale) {
-              const pRef = db.collection('products').doc(ri.productId);
-              const pDoc = await t.get(pRef);
-              productReads.push({
-                ref: pRef,
-                exists: pDoc.exists,
-                data: pDoc.exists ? pDoc.data() : null,
-                qty: ri.quantity
-              });
-            } else {
-              const invRef = db.collection('branch_inventory').doc(`${branchId}_${ri.productId}`);
-              const invDoc = await t.get(invRef);
-              inventoryReads.push({ ref: invRef, exists: invDoc.exists, qty: ri.quantity });
+          const orderedByProduct = new Map();
+          for (const item of freshOrder.items) {
+            const qty = Number(item.quantity || 0);
+            if (item.productId && Number.isFinite(qty) && qty > 0) {
+              orderedByProduct.set(item.productId, (orderedByProduct.get(item.productId) || 0) + qty);
             }
           }
 
-          // ════════════ المرحلة 2: كل الكتابات ════════════
-
-          for (const r of productReads) {
-            if (!r.exists) continue;
-            const p = r.data;
-            const ppu = p.piecesPerUnit || 1;
-            const nt = (p.warehouseStock || 0) * ppu + (p.warehousePieces || 0) + r.qty;
-            t.update(r.ref, {
-              warehouseStock: Math.floor(nt / ppu),
-              warehousePieces: nt % ppu,
-              updatedAt: now
+          const returnItems = [];
+          const requestedByProduct = new Map();
+          let refundTotal = 0;
+          for (const requested of requestedItems) {
+            const original = freshOrder.items[requested.orderItemIndex];
+            if (!original || original.productId !== requested.productId) {
+              throw new Error('تغيرت بيانات الطلب؛ أعد فتح شاشة المرتجع');
+            }
+            requestedByProduct.set(
+              requested.productId,
+              (requestedByProduct.get(requested.productId) || 0) + requested.quantity
+            );
+            const price = Number(original.price || 0);
+            if (!Number.isFinite(price) || price < 0) throw new Error('سعر أحد الأصناف غير صحيح');
+            returnItems.push({
+              productId: original.productId,
+              productName: original.productName || 'منتج',
+              imageUrl: original.imageUrl || '',
+              quantity: requested.quantity,
+              unit: original.unit || 'قطعة',
+              price,
+              total: Number((requested.quantity * price).toFixed(2))
             });
+            refundTotal += requested.quantity * price;
           }
 
-          for (const r of inventoryReads) {
-            if (!r.exists) continue;
-            t.update(r.ref, {
-              piecesQty: firebase.firestore.FieldValue.increment(r.qty),
-              availableQty: firebase.firestore.FieldValue.increment(r.qty),
-              lastUpdated: now
-            });
+          for (const [productId, requestedQty] of requestedByProduct) {
+            const orderedQty = orderedByProduct.get(productId) || 0;
+            const alreadyReturned = returnedByProduct.get(productId) || 0;
+            if (alreadyReturned + requestedQty > orderedQty) {
+              throw new Error(`لا يمكن إرجاع كمية أكبر من المتبقي للصنف ${productId}. المتاح للمرتجع: ${Math.max(0, orderedQty - alreadyReturned)}`);
+            }
+          }
+
+          refundTotal = Number(refundTotal.toFixed(2));
+          const maxRefund = Number(((Number(freshOrder.total) || 0) - (Number(freshOrder.refundedAmount) || 0)).toFixed(2));
+          if (refundTotal <= 0 || refundTotal > maxRefund) {
+            throw new Error(`قيمة المرتجع تتجاوز المتبقي المالي للطلب (${Math.max(0, maxRefund).toFixed(2)} ج.م)`);
+          }
+
+          const isWholesale = freshOrder.storeType === 'wholesale';
+          const branchId = freshOrder.branchId || 'RGB';
+          const stockReads = [];
+          const productIds = [...new Set(returnItems.map(item => item.productId))];
+          for (const productId of productIds) {
+            const stockRef = isWholesale
+              ? db.collection('products').doc(productId)
+              : db.collection('branch_inventory').doc(`${branchId}_${productId}`);
+            const stockSnap = await transaction.get(stockRef);
+            if (!stockSnap.exists) {
+              throw new Error(`سجل المخزون غير موجود للصنف ${productId}؛ لم يتم تسجيل المرتجع`);
+            }
+            stockReads.push({ ref: stockRef, data: stockSnap.data(), productId });
+          }
+
+          let customerRef = null;
+          let customerSnap = null;
+          if (refundMethod === 'credit_note' && freshOrder.customerId) {
+            customerRef = db.collection('customers').doc(freshOrder.customerId);
+            customerSnap = await transaction.get(customerRef);
+            if (!customerSnap.exists) throw new Error('حساب العميل غير موجود؛ لم يتم تسجيل إشعار الدائن');
+          }
+
+          // All reads are complete. Apply the stock and financial effects together.
+          const now = firebase.firestore.FieldValue.serverTimestamp();
+          for (const stock of stockReads) {
+            const qty = returnItems
+              .filter(item => item.productId === stock.productId)
+              .reduce((sum, item) => sum + item.quantity, 0);
+            if (isWholesale) {
+              const ppu = Math.max(1, Number(stock.data.piecesPerUnit) || 1);
+              const totalPieces = (Number(stock.data.warehouseStock) || 0) * ppu +
+                (Number(stock.data.warehousePieces) || 0) + qty;
+              transaction.update(stock.ref, {
+                warehouseStock: Math.floor(totalPieces / ppu),
+                warehousePieces: totalPieces % ppu,
+                updatedAt: now
+              });
+            } else {
+              const pieces = Number(stock.data.piecesQty || 0);
+              const reserved = Number(stock.data.reservedQty || 0);
+              const nextPieces = pieces + qty;
+              transaction.update(stock.ref, {
+                piecesQty: nextPieces,
+                reservedQty: reserved,
+                availableQty: Math.max(0, nextPieces - reserved),
+                lastUpdated: now
+              });
+            }
           }
 
           const returnRef = db.collection('returns').doc();
-          t.set(returnRef, {
+          transaction.set(returnRef, {
             id: returnRef.id,
             returnType: 'customer',
-            customerId: o.customerId || null,
-            customerName: o.customerName || '',
+            customerId: freshOrder.customerId || null,
+            customerName: freshOrder.customerName || '',
             orderId,
-            invoiceId: o.invoiceId || null,
+            invoiceId: freshOrder.invoiceId || null,
             branchId,
             items: returnItems,
             totalAmount: refundTotal,
@@ -3818,9 +3863,9 @@
           });
 
           if (['cash', 'instapay', 'wallet'].includes(refundMethod)) {
-            const cbRef = db.collection('cashbox').doc();
-            t.set(cbRef, {
-              id: cbRef.id,
+            const cashboxRef = db.collection('cashbox').doc();
+            transaction.set(cashboxRef, {
+              id: cashboxRef.id,
               type: 'expense',
               category: 'customer_refund',
               source: 'manual',
@@ -3845,30 +3890,30 @@
               createdAt: now,
               rejectionReason: ''
             });
-            t.update(returnRef, { cashboxEntryId: cbRef.id });
+            transaction.update(returnRef, { cashboxEntryId: cashboxRef.id });
           }
 
-          if (refundMethod === 'credit_note' && o.customerId) {
-            t.update(db.collection('customers').doc(o.customerId), {
-              balance: firebase.firestore.FieldValue.increment(-refundTotal)
+          if (customerRef && customerSnap) {
+            transaction.update(customerRef, {
+              balance: firebase.firestore.FieldValue.increment(-refundTotal),
+              updatedAt: now
             });
           }
 
-          const newRefunded = (o.refundedAmount || 0) + refundTotal;
-          const isFully = newRefunded >= (o.total || 0);
-
-          t.update(ref, {
+          const newRefunded = Number(((Number(freshOrder.refundedAmount) || 0) + refundTotal).toFixed(2));
+          const isFullyRefunded = newRefunded >= (Number(freshOrder.total) || 0);
+          transaction.update(orderRef, {
             refundedAmount: newRefunded,
-            paymentStatus: isFully ? 'refunded' : 'partial',
-            status: isFully ? 'returned' : o.status,
+            paymentStatus: isFullyRefunded ? 'refunded' : 'partial',
+            status: isFullyRefunded ? 'returned' : freshOrder.status,
             returnIds: firebase.firestore.FieldValue.arrayUnion(returnRef.id),
-            returnedAt: isFully ? now : (o.returnedAt || null),
+            returnedAt: isFullyRefunded ? now : (freshOrder.returnedAt || null),
             updatedAt: now
           });
 
-          if (o.customerId) {
-            t.set(db.collection('customer_notifications').doc(), {
-              userId: o.customerId,
+          if (freshOrder.customerId) {
+            transaction.set(db.collection('customer_notifications').doc(), {
+              userId: freshOrder.customerId,
               title: 'تم استلام مرتجعك',
               body: `تم استرداد ${refundTotal.toFixed(2)} ج.م — ${refundMethod}`,
               type: 'return_confirmed',
@@ -3878,16 +3923,18 @@
               createdAt: now
             });
           }
+
+          return { refundTotal, returnId: returnRef.id };
         });
 
-        window.showToast('✅ تم تسجيل المرتجع', 'success');
+        window.showToast(`✅ تم تسجيل المرتجع بقيمة ${committed.refundTotal.toFixed(2)} ج.م`, 'success');
         closeModal('returnModal');
         closeModal('orderModal');
-      } catch (err) {
-        window.showToast('❌ ' + err.message, 'error');
+      } catch (error) {
+        console.error('confirmReturn:', error);
+        window.showToast('❌ ' + error.message, 'error');
       }
     }
-
     // ============================================================
     // Installments — خطة الأقساط
     // ============================================================
