@@ -698,82 +698,37 @@ const WALLET_FEE_PERCENT = 1;
 const CHECKOUT_FORM_KEY = 'checkout_form_data';
 
 // ============================================================
-// 🆕 Helper: تحديد branchId من region
+// Branch resolver — يعتمد على regions المحفوظة في branches
 // ============================================================
-function getBranchIdForRegion(region, storeType) {
-  if (storeType === 'wholesale') return 'WH';
-  // TODO: mapping region → branch (admin/regions.html)
-  // حالياً: كل الـ retail regions → RGB (الرجبي)
-  return 'RGB';
+let checkoutBranches = [];
+
+async function loadCheckoutBranches() {
+  const snapshot = await db.collection('branches').where('active', '==', true).get();
+  checkoutBranches = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 }
 
-// ============================================================
-// 🆕 Auto-release للطلبات القديمة (أكثر من 24 ساعة)
-// ============================================================
-async function releaseExpiredOrders() {
-  try {
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-
-    const snap = await db.collection('orders')
-      .where('reserved', '==', true)
-      .where('released', '==', false)
-      .where('createdAt', '<', cutoff)
-      .limit(20)
-      .get();
-
-    if (snap.empty) return;
-
-    console.log(`🕒 Auto-release: ${snap.size} expired orders`);
-
-    for (const doc of snap.docs) {
-      const order = doc.data();
-      if (!order.items || !Array.isArray(order.items)) continue;
-
-      try {
-        await db.runTransaction(async (t) => {
-          // إعادة قراءة الطلب
-          const oDoc = await t.get(doc.ref);
-          const o = oDoc.data();
-          if (!o.reserved || o.released) return;
-
-          const isWholesale = o.storeType === 'wholesale';
-
-          for (const item of o.items) {
-            const qty = item.quantity || 0;
-            if (qty <= 0) continue;
-
-            if (isWholesale) {
-              const pRef = db.collection('products').doc(item.productId);
-              t.update(pRef, {
-                reservedPieces: firebase.firestore.FieldValue.increment(-qty)
-              });
-            } else {
-              const branchId = o.branchId || 'RGB';
-              const invRef = db.collection('branch_inventory').doc(`${branchId}_${item.productId}`);
-              const invDoc = await t.get(invRef);
-              if (invDoc.exists) {
-                t.update(invRef, {
-                  reservedQty: firebase.firestore.FieldValue.increment(-qty),
-                  availableQty: firebase.firestore.FieldValue.increment(qty)
-                });
-              }
-            }
-          }
-
-          t.update(doc.ref, {
-            released: true,
-            releasedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            releaseReason: 'auto_timeout_24h',
-            status: 'auto_cancelled'
-          });
-        });
-      } catch (e) {
-        console.warn(`Auto-release failed for ${doc.id}:`, e);
-      }
-    }
-  } catch (err) {
-    console.warn('releaseExpiredOrders error:', err);
+function getBranchIdForRegion(region, storeType) {
+  if (storeType === 'wholesale') {
+    const warehouse = checkoutBranches.find(branch =>
+      branch.isWarehouse === true || branch.type === 'warehouse' ||
+      branch.id === 'WH' || branch.code === 'WH'
+    );
+    return warehouse?.id || 'WH';
   }
+
+  const matches = checkoutBranches.filter(branch =>
+    branch.active !== false &&
+    branch.type === 'retail' &&
+    Array.isArray(branch.regions) &&
+    branch.regions.includes(region)
+  );
+  if (matches.length === 0) {
+    throw new Error('لا يوجد فرع قطاعي مرتبط بالمنطقة المحددة؛ راجع إعدادات مناطق الفروع');
+  }
+  if (matches.length > 1) {
+    throw new Error('المنطقة مرتبطة بأكثر من فرع؛ يجب تصحيح توزيع المناطق قبل إتمام الطلب');
+  }
+  return matches[0].id;
 }
 
 // ============================================================
@@ -813,8 +768,15 @@ function getPaymentMethodLabel(method) {
 // 🚀 تحميل الصفحة
 // ============================================================
 async function loadCheckout() {
-  // 🆕 Release expired orders (في الخلفية)
-  releaseExpiredOrders().catch(() => {});
+  // The shared main.js implementation owns the 3-hour pending-order release policy.
+  if (typeof window.releaseExpiredOrders === 'function') window.releaseExpiredOrders().catch(() => {});
+  try {
+    await loadCheckoutBranches();
+  } catch (error) {
+    console.error('Could not load branch-region mapping:', error);
+    window.showToast('تعذر تحميل توزيع المناطق على الفروع؛ حاول مرة أخرى', 'error');
+    return;
+  }
 
   const urlParams = new URLSearchParams(window.location.search);
   const urlStoreType = urlParams.get('type');
@@ -1673,7 +1635,13 @@ async function handleSubmit(event) {
   }
 
   const deliveryAddress = deliveryChoice === 'address2' ? address2 : address;
-  const branchId = getBranchIdForRegion(selectedRegion, checkoutStoreType);
+  let branchId;
+  try {
+    branchId = getBranchIdForRegion(selectedRegion, checkoutStoreType);
+  } catch (error) {
+    window.showToast(error.message, 'error');
+    return;
+  }
   const isWholesale = checkoutStoreType === 'wholesale';
 
   isCheckoutSubmitting = true;
@@ -1782,8 +1750,19 @@ async function handleSubmit(event) {
     await db.runTransaction(async (t) => {
       // ===== المرحلة A: قراءة كل المنتجات أولاً =====
       const reservations = [];
+      const aggregatedItems = new Map();
+      for (const cartItem of cartItems) {
+        const productId = cartItem.productId;
+        const qty = Number(cartItem.quantity || 1);
+        if (!productId || !Number.isFinite(qty) || qty <= 0) {
+          throw new Error('يوجد صنف بكمية غير صحيحة في السلة');
+        }
+        const current = aggregatedItems.get(productId);
+        if (current) current.quantity += qty;
+        else aggregatedItems.set(productId, { ...cartItem, quantity: qty });
+      }
 
-      for (const item of cartItems) {
+      for (const item of aggregatedItems.values()) {
         const qty = item.quantity || 1;
         const pid = item.productId;
 
