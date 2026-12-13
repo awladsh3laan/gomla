@@ -2923,10 +2923,7 @@ async function processDeliveryOrderTransition(options) {
     const orderData = orderSnapshot.data() || {};
     const agentData = agentSnapshot.data() || {};
 
-    if (
-      agentData.active === false ||
-      (lookupSnapshot && lookupSnapshot.exists && lookupSnapshot.data().active === false)
-    ) {
+    if (agentData.active === false) {
       throw new Error('حساب المندوب غير نشط، يرجى مراجعة الإدارة.');
     }
 
@@ -2946,6 +2943,11 @@ async function processDeliveryOrderTransition(options) {
     let lookupSnapshot = null;
     if (lookupRef) {
       lookupSnapshot = await transaction.get(lookupRef);
+    }
+
+    // نتحقق من حالة مرآة تسجيل الدخول بعد قراءتها، وقبل بدء أي كتابة.
+    if (lookupSnapshot && lookupSnapshot.exists && lookupSnapshot.data().active === false) {
+      throw new Error('حساب المندوب غير نشط في سجل الدخول؛ راجع الإدارة.');
     }
 
     const stats = {
