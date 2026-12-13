@@ -1033,6 +1033,53 @@
     }
 
     // ============================================================
+    // Retail stock lookup — branch_inventory is the source of truth.
+    // Registered users are scoped to their saved region when it maps to a branch;
+    // guests see the sum across active retail branches until choosing a region at checkout.
+    // ============================================================
+    async function loadRetailStockMap(productIds) {
+      const stockMap = {};
+      const uniqueIds = [...new Set((productIds || []).filter(Boolean))];
+      if (!uniqueIds.length) return stockMap;
+
+      const [branchesSnap, user] = await Promise.all([
+        db.collection('branches').where('active', '==', true).get(),
+        Promise.resolve(typeof getCurrentUser === 'function' ? getCurrentUser() : null)
+      ]);
+      const retailBranches = [];
+      branchesSnap.forEach(doc => {
+        const branch = { id: doc.id, ...doc.data() };
+        if (branch.active !== false && branch.type === 'retail') retailBranches.push(branch);
+      });
+
+      const userData = user?.data || {};
+      const region = userData.region || userData.city || userData.governorate || '';
+      const regionBranches = region
+        ? retailBranches.filter(branch => Array.isArray(branch.regions) && branch.regions.includes(region))
+        : [];
+      const allowedBranchIds = new Set(
+        regionBranches.length ? regionBranches.map(branch => branch.id) : retailBranches.map(branch => branch.id)
+      );
+      if (!allowedBranchIds.size) return stockMap;
+
+      for (let offset = 0; offset < uniqueIds.length; offset += 10) {
+        const chunk = uniqueIds.slice(offset, offset + 10);
+        const snapshot = await db.collection('branch_inventory')
+          .where('productId', 'in', chunk).get();
+        snapshot.forEach(doc => {
+          const inventory = doc.data();
+          if (!allowedBranchIds.has(inventory.branchId)) return;
+          const available = Math.max(0,
+            (Number(inventory.piecesQty) || 0) - (Number(inventory.reservedQty) || 0)
+          );
+          const productId = inventory.productId;
+          stockMap[productId] = (stockMap[productId] || 0) + available;
+        });
+      }
+      return stockMap;
+    }
+
+    // ============================================================
     // 📦 تحميل المنتجات (قطاعي فقط)
     // ============================================================
 
@@ -1049,6 +1096,8 @@
 
         allProducts = [];
         snapshot.forEach(doc => allProducts.push({ id: doc.id, ...doc.data() }));
+        const stockMap = await loadRetailStockMap(allProducts.map(product => product.id));
+        allProducts = allProducts.map(product => ({ ...product, branchAvailableQty: stockMap[product.id] || 0 }));
 
         renderProducts(allProducts);
 
@@ -1090,7 +1139,7 @@
       products.forEach(product => {
         // 🔒 السعر القطاعي فقط
         const price = product.retailPrice || 0;
-        const stock = product.stockQuantity || 0;
+        const stock = Number(product.branchAvailableQty) || 0;
         const isAvailable = stock > 0;
         const hasOffer = product.hasOffer === true && product.offerPrice > 0;
         const offerPrice = product.offerPrice || 0;
@@ -1171,11 +1220,13 @@
           return;
         }
 
+        const latestProducts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const latestStockMap = await loadRetailStockMap(latestProducts.map(product => product.id));
         let html = '';
 
-        snapshot.forEach(doc => {
-          const product = doc.data();
-          const id = doc.id;
+        latestProducts.forEach(product => {
+          const id = product.id;
+          const stock = Number(latestStockMap[id]) || 0;
           const price = product.retailPrice || 0;
           const hasOffer = product.hasOffer === true && product.offerPrice > 0;
           const offerPrice = product.offerPrice || 0;
@@ -1199,10 +1250,7 @@
                   `}
                   <small>/ قطعة</small>
                 </div>
-                <button class="btn btn-primary btn-sm"
-                        onclick="event.stopPropagation();handleAddToCart('${id}')">
-                  <i class="fas fa-cart-plus"></i>
-                </button>
+                ${stock > 0 ? `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();handleAddToCart('${id}')"><i class="fas fa-cart-plus"></i></button>` : `<div class="out-of-stock">غير متوفر</div>`}
               </div>
             </div>
           `;
