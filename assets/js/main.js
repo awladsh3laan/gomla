@@ -2484,17 +2484,11 @@ function formatOrderStatusLabel(status) {
 const ORDER_RESERVATION_HOURS = 3;
 
 async function releaseExpiredOrders() {
-  if (!window.db) {
-    return { count: 0 };
-  }
+  if (!window.db) return { count: 0 };
 
   try {
-    const cutoff = new Date(
-      Date.now() - ORDER_RESERVATION_HOURS * 60 * 60 * 1000
-    );
-
-    const snap = await db
-      .collection('orders')
+    const cutoff = new Date(Date.now() - ORDER_RESERVATION_HOURS * 60 * 60 * 1000);
+    const snap = await db.collection('orders')
       .where('reserved', '==', true)
       .where('released', '==', false)
       .where('status', '==', 'pending')
@@ -2502,90 +2496,97 @@ async function releaseExpiredOrders() {
       .limit(20)
       .get();
 
-    if (snap.empty) {
-      return { count: 0 };
-    }
+    if (snap.empty) return { count: 0 };
 
     let count = 0;
-
-    for (const doc of snap.docs) {
-      const order = doc.data();
-
-      if (!order.items || !Array.isArray(order.items)) {
-        continue;
-      }
-
+    for (const orderDoc of snap.docs) {
       try {
-        await db.runTransaction(async t => {
-          const oDoc = await t.get(doc.ref);
-          const o = oDoc.data();
+        await db.runTransaction(async transaction => {
+          const freshOrderSnap = await transaction.get(orderDoc.ref);
+          if (!freshOrderSnap.exists) return;
+          const order = freshOrderSnap.data();
 
-          if (!o.reserved || o.released) {
-            return;
+          // Only pending, still-reserved orders may release inventory.
+          if (order.status !== 'pending' || order.reserved !== true || order.released === true) return;
+          if (!Array.isArray(order.items) || !order.items.length) {
+            throw new Error('الطلب لا يحتوي على أصناف صالحة؛ يلزم مراجعته يدويًا');
           }
 
-          // ⚠️ لا نمس الموافق عليها
-          if (o.status !== 'pending') {
-            return;
+          const isWholesale = order.storeType === 'wholesale';
+          const branchId = order.branchId || 'RGB';
+          const quantities = new Map();
+          for (const item of order.items) {
+            const productId = item.productId;
+            const qty = Number(item.quantity || 0);
+            if (!productId || !Number.isFinite(qty) || qty <= 0) continue;
+            quantities.set(productId, (quantities.get(productId) || 0) + qty);
           }
+          if (!quantities.size) throw new Error('لا توجد كميات محجوزة صالحة');
 
-          const isWholesale = o.storeType === 'wholesale';
-          const branchId = o.branchId || 'RGB';
-
-          for (const item of o.items) {
-            const qty = item.quantity || 0;
-
-            if (qty <= 0) {
-              continue;
+          // Read every inventory document before any write.
+          const inventoryReads = [];
+          for (const [productId, qty] of quantities) {
+            const inventoryRef = isWholesale
+              ? db.collection('products').doc(productId)
+              : db.collection('branch_inventory').doc(`${branchId}_${productId}`);
+            const inventorySnap = await transaction.get(inventoryRef);
+            if (!inventorySnap.exists) {
+              throw new Error(`سجل المخزون غير موجود للصنف ${productId})؛ لم يتم تحرير الحجز`);
             }
+            inventoryReads.push({
+              ref: inventoryRef,
+              data: inventorySnap.data(),
+              qty,
+              productId
+            });
+          }
 
+          const now = firebase.firestore.FieldValue.serverTimestamp();
+          for (const row of inventoryReads) {
             if (isWholesale) {
-              t.update(
-                db.collection('products').doc(item.productId),
-                {
-                  reservedPieces:
-                    firebase.firestore.FieldValue.increment(-qty)
-                }
-              );
-            } else {
-              const invRef = db
-                .collection('branch_inventory')
-                .doc(`${branchId}_${item.productId}`);
-
-              const invDoc = await t.get(invRef);
-
-              if (invDoc.exists) {
-                t.update(invRef, {
-                  reservedQty:
-                    firebase.firestore.FieldValue.increment(-qty),
-                  availableQty:
-                    firebase.firestore.FieldValue.increment(qty)
-                });
+              const currentReserved = Number(row.data.reservedPieces || 0);
+              if (currentReserved < row.qty) {
+                throw new Error(`الحجز المسجل أقل من كمية الطلب للصنف ${row.productId}`);
               }
+              transaction.update(row.ref, {
+                reservedPieces: currentReserved - row.qty,
+                updatedAt: now
+              });
+            } else {
+              const currentPieces = Number(row.data.piecesQty || 0);
+              const currentReserved = Number(row.data.reservedQty || 0);
+              if (currentReserved < row.qty) {
+                throw new Error(`الحجز المسجل أقل من كمية الطلب للصنف ${row.productId}`);
+              }
+              const nextReserved = currentReserved - row.qty;
+              transaction.update(row.ref, {
+                reservedQty: nextReserved,
+                availableQty: Math.max(0, currentPieces - nextReserved),
+                lastUpdated: now
+              });
             }
           }
 
-          t.update(doc.ref, {
+          transaction.update(orderDoc.ref, {
             released: true,
-            releasedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            releasedAt: now,
             releaseReason: 'auto_timeout_3h',
-            status: 'auto_cancelled'
+            status: 'auto_cancelled',
+            updatedAt: now
           });
         });
-
         count++;
-      } catch (e) {
-        console.warn('release fail', doc.id, e);
+      } catch (error) {
+        console.warn('release fail', orderDoc.id, error);
       }
     }
 
     return { count };
-  } catch (err) {
-    console.warn('releaseExpiredOrders:', err);
-    return { count: 0, error: err.message };
+  } catch (error) {
+    console.warn('releaseExpiredOrders:', error);
+    return { count: 0, error: error.message };
   }
 }
-
 // ============================================================
 // 🆕 v8.4 — ملاحظة تحذيرية على العميل
 // ============================================================
