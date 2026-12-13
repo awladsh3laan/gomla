@@ -3799,7 +3799,7 @@ setTimeout(() => {
         <div class="damage-info">
           <div class="damage-name">${esc(d.productName || '')}</div>
           <div class="damage-meta">
-            <span>الكمية: ${d.qty || 0}</span>
+            <span>الكمية: ${Number(d.piecesQty ?? d.qty ?? 0)}</span>
             <span>${esc(d.reason || '')}</span>
           </div>
         </div>
