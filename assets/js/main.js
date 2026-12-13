@@ -3047,7 +3047,7 @@ async function processDeliveryOrderTransition(options) {
         updatedAt: now
       });
 
-      transaction.create(collectionRef, {
+      transaction.set(collectionRef, {
         deliveryAgentId: agentId,
         deliveryAgentName: agentData.name || '',
         orderId,
