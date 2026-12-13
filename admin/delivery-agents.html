@@ -1983,7 +1983,19 @@
         if (a.code) {
           batch.set(db.collection('delivery_lookup').doc(a.code), {
             deliveryAgentId: agentId,
+            authEmail: a.email || '',
+            name: a.name || '',
+            phone: a.phone || '',
+            area: a.area || '',
+            vehicle: a.vehicle || '',
+            code: a.code,
+            role: 'delivery',
+            type: 'delivery',
+            avatar: a.avatar || '',
             active: newActive,
+            currentCashOnHand: Number(a.currentCashOnHand || 0),
+            totalDelivered: Number(a.totalDelivered || 0),
+            createdAt: a.createdAt || now,
             updatedAt: now
           }, { merge: true });
         }
