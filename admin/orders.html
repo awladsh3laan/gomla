@@ -2544,6 +2544,9 @@
           if (o.status !== 'pending') {
             throw new Error('يمكن رفض "قيد المراجعة" فقط');
           }
+          if (o.reserved !== true || o.released === true) {
+            throw new Error('لا يوجد حجز نشط لهذا الطلب؛ يلزم مراجعته قبل الرفض');
+          }
 
           const isWholesale = o.storeType === 'wholesale';
           const branchId = o.branchId || 'RGB';
