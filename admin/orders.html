@@ -3809,6 +3809,9 @@
 
           let customerRef = null;
           let customerSnap = null;
+          if (refundMethod === 'credit_note' && !freshOrder.customerId) {
+            throw new Error('لا يمكن إصدار إشعار دائن لطلب بدون حساب عميل');
+          }
           if (refundMethod === 'credit_note' && freshOrder.customerId) {
             customerRef = db.collection('customers').doc(freshOrder.customerId);
             customerSnap = await transaction.get(customerRef);
