@@ -2957,6 +2957,39 @@ async function processDeliveryOrderTransition(options) {
       throw new Error('بيانات رصيد المندوب غير سليمة؛ راجع الإدارة قبل إتمام العملية.');
     }
 
+    /**
+     * يحافظ على وثيقة delivery_lookup متوافقة مع السجل الأساسي.
+     * إذا كانت المرآة مفقودة، تُعاد تهيئتها بالحد الأدنى الكامل لبيانات الدخول.
+     */
+    const syncDeliveryLookup = fields => {
+      if (!lookupRef) return;
+
+      const mirrorData = {
+        deliveryAgentId: agentId,
+        authEmail: agentData.email || '',
+        name: agentData.name || '',
+        phone: agentData.phone || '',
+        area: agentData.area || '',
+        vehicle: agentData.vehicle || '',
+        code: lookupCode,
+        role: 'delivery',
+        type: 'delivery',
+        avatar: agentData.avatar || '',
+        active: agentData.active !== false,
+        currentCashOnHand: stats.currentCashOnHand,
+        totalDelivered: stats.totalDelivered,
+        createdAt: agentData.createdAt || now,
+        updatedAt: now,
+        ...fields
+      };
+
+      if (lookupSnapshot && lookupSnapshot.exists) {
+        transaction.update(lookupRef, { ...fields, updatedAt: now });
+      } else {
+        transaction.set(lookupRef, mirrorData, { merge: true });
+      }
+    };
+
     if (action === 'pickup') {
       if (!['assigned', 'unassigned'].includes(currentDeliveryStatus)) {
         throw new Error('لا يمكن استلام الطلب بهذه الحالة؛ ربما تم استلامه بالفعل.');
@@ -2978,11 +3011,7 @@ async function processDeliveryOrderTransition(options) {
         updatedAt: now
       });
 
-      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
-        transaction.update(lookupRef, {
-          updatedAt: now
-        });
-      }
+      syncDeliveryLookup({});
 
       result = {
         action,
@@ -3075,13 +3104,10 @@ async function processDeliveryOrderTransition(options) {
         updatedAt: now
       });
 
-      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
-        transaction.update(lookupRef, {
-          currentCashOnHand: stats.currentCashOnHand,
-          totalDelivered: stats.totalDelivered,
-          updatedAt: now
-        });
-      }
+      syncDeliveryLookup({
+        currentCashOnHand: stats.currentCashOnHand,
+        totalDelivered: stats.totalDelivered
+      });
 
       result = {
         action,
@@ -3117,12 +3143,9 @@ async function processDeliveryOrderTransition(options) {
         updatedAt: now
       });
 
-      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
-        transaction.update(lookupRef, {
-          totalDelivered: stats.totalDelivered,
-          updatedAt: now
-        });
-      }
+      syncDeliveryLookup({
+        totalDelivered: stats.totalDelivered
+      });
 
       result = {
         action,
@@ -3156,11 +3179,7 @@ async function processDeliveryOrderTransition(options) {
         updatedAt: now
       });
 
-      if (lookupRef && lookupSnapshot && lookupSnapshot.exists) {
-        transaction.update(lookupRef, {
-          updatedAt: now
-        });
-      }
+      syncDeliveryLookup({});
 
       result = {
         action,
