@@ -2923,7 +2923,10 @@ async function processDeliveryOrderTransition(options) {
     const orderData = orderSnapshot.data() || {};
     const agentData = agentSnapshot.data() || {};
 
-    if (agentData.active === false) {
+    if (
+      agentData.active === false ||
+      (lookupSnapshot && lookupSnapshot.exists && lookupSnapshot.data().active === false)
+    ) {
       throw new Error('حساب المندوب غير نشط، يرجى مراجعة الإدارة.');
     }
 
