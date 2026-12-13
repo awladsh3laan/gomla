@@ -1057,9 +1057,8 @@
       const regionBranches = region
         ? retailBranches.filter(branch => Array.isArray(branch.regions) && branch.regions.includes(region))
         : [];
-      const allowedBranchIds = new Set(
-        regionBranches.length ? regionBranches.map(branch => branch.id) : retailBranches.map(branch => branch.id)
-      );
+      const scopedBranches = region ? regionBranches : retailBranches;
+      const allowedBranchIds = new Set(scopedBranches.map(branch => branch.id));
       if (!allowedBranchIds.size) return stockMap;
 
       for (let offset = 0; offset < uniqueIds.length; offset += 10) {
