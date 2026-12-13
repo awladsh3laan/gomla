@@ -2060,6 +2060,7 @@
         // ============================================================
         const reportRef = db.collection('financial_notifications').doc(report.id);
         const amount = Number(report.amount);
+        let effectiveAmount = amount;
         if (isApprove && (!Number.isFinite(amount) || amount <= 0)) {
           throw new Error('قيمة السداد غير صحيحة');
         }
@@ -2075,6 +2076,7 @@
           if (isApprove && (!Number.isFinite(freshAmount) || freshAmount <= 0)) {
             throw new Error('قيمة السداد المسجلة غير صحيحة');
           }
+          effectiveAmount = freshAmount;
 
           let userRef = null;
           let userSnap = null;
@@ -2130,8 +2132,8 @@
             userId: report.senderId,
             title: isApprove ? '✅ تم اعتماد سدادك' : '❌ تم رفض إبلاغك',
             body: isApprove
-              ? `تم اعتماد سداد بقيمة ${amount.toFixed(2)} ج.م وتم خصمها من مديونيتك.${notes ? '\nملاحظة: ' + notes : ''}`
-              : `تم رفض إبلاغ سداد بقيمة ${amount.toFixed(2)} ج.م.\nالسبب: ${notes}`,
+              ? `تم اعتماد سداد بقيمة ${effectiveAmount.toFixed(2)} ج.م وتم خصمها من مديونيتك.${notes ? '\nملاحظة: ' + notes : ''}`
+              : `تم رفض إبلاغ سداد بقيمة ${effectiveAmount.toFixed(2)} ج.م.\nالسبب: ${notes}`,
             type: 'financial',
             read: false,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -2149,7 +2151,7 @@
             userName: (adminData && adminData.name) || 'unknown',
             userRole: adminRole,
             action: isApprove ? 'اعتماد إبلاغ مالي' : 'رفض إبلاغ مالي',
-            details: `إبلاغ #${report.id.slice(-8).toUpperCase()} - ${amount.toFixed(2)} ج.م - ${report.senderName}`,
+            details: `إبلاغ #${report.id.slice(-8).toUpperCase()} - ${effectiveAmount.toFixed(2)} ج.م - ${report.senderName}`,
             timestamp: firebase.firestore.FieldValue.serverTimestamp()
           });
         } catch (e) { /* تجاهل */ }
