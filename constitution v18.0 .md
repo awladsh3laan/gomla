@@ -1,0 +1,1846 @@
+# 📜 دستور مشروع أولاد شعلان — v18.0 (الموسع الشامل المفصل)
+
+**الإصدار:** 18.0 (Final Comprehensive — POS + Offline + Local Server)
+**آخر تحديث:** 2026-11-05
+**الغرض:** مرجع الاستكمال الكامل — يُقرأ كاملاً في أي محادثة جديدة للبدء من حيث توقف المشروع
+**هذا الملف هو المرجع الوحيد للمشروع — لا يُستشهد بأي مصدر آخر**
+
+---
+
+## 📌 ملاحظة هامة للمحادثة الجديدة
+
+**إذا كنت تقرأ هذا الدستور في محادثة جديدة، اقرأه بالكامل أولاً، ثم ابدأ الاستكمال من القسم 1️⃣5️⃣ (الخطوة القادمة).**
+
+**الملفات الموجودة في الـ repo:**
+- `CONSTITUTION.md` ← هذا الملف
+- `firestore.rules` v1.2 (سيُحدَّث إلى v1.3)
+- `assets/js/firebase-config.js` v8.4
+- `assets/js/main.js` v8.7
+- `assets/js/public.js` v6.0
+- `cashier/sales.html` v5.0 ✅
+- `admin/dashboard.html` v1.0
+- `admin/branches.html` v1.0
+- `admin/transfers.html` v1.0
+- `admin/products.html` v3.2
+- `admin/customers.html` v2.0
+- `admin/bootstrap.html` v1.1
+- `customer/home.html` v3.0
+- `checkout.html` v5.0
+- `store-wholesale.html` v2.0
+
+---
+
+## 0️⃣ حالة المشروع في 30 ثانية
+
+| المرحلة | الحالة | ما تم |
+|---------|--------|-------|
+| **Phase 0** | ✅ 100% | 9 ملفات مُصلحة + Worker + Rules |
+| **Phase 1** | ✅ 100% | Seeds + Migrations (bootstrap.html) |
+| **Phase 2** | ✅ 85% | dashboard + branches + transfers + **cashier/sales v5.0** |
+| **Phase 2 متبقي** | ⏳ 15% | checkout v6.0 + 4 صفحات مخزون + orders |
+| **Phase 3** | ⏳ لم تبدأ | 20+ صفحة مالية/إدارية |
+| **Phase 3.5** | ⏳ مخطط | **Offline Price Check** + **Homepage Redesign** |
+| **Phase 4** | ⏳ | Worker integration كامل |
+| **Phase 5** | ⏳ | Rules صارمة |
+| **Phase 6** | ⏳ | دستور نهائي |
+| **🆕 Phase 7** | ⏳ مخطط مستقبلي | **Local Server + Barcode-on-Paper + WiFi** |
+
+**آخر شغل:** `cashier/sales.html` v5.0 ✅ (POS كامل + Autocomplete + حاسبة احترافية + USB Scanner)
+**التالي:** `branch-price-check.html` (Offline-First) → `checkout.html` v6.0 → `admin/orders.html` → Phase 7 (Local Server)
+
+---
+
+## 1️⃣ معلومات المشروع
+
+| البند | التفاصيل |
+|------|----------|
+| الاسم | أولاد شعلان للمنظفات والورقيات |
+| النوع | متجر إلكتروني + POS + فروع + مخزون + كرتونة + نظام مالي + PWA + **Offline App** + **Local Server** |
+| الرابط الحالي | https://awladsh3laan.github.io/gomla |
+| GitHub | https://github.com/awladsh3laan/gomla.git |
+| التقنيات | HTML + CSS + Vanilla JS + Firebase (Spark) + Cloudflare Worker + Gemini + **Service Worker** + **IndexedDB** + **Local Server (Phase 7)** |
+| اللغة | العربية (RTL) |
+| الخط | Tajawal |
+| الأيقونات | Font Awesome فقط — **ممنوع إيموجي في UI** |
+| Firebase Plan | **Spark مجاني** — بدون Cloud Functions |
+| Repo | فرع `redesign` |
+| **Worker URL** | `https://awlad-shalaan-apis.awladsh3laan.workers.dev` |
+| **Collections** | 64 (مُقرَّرة — سيُضاف 3 في Phase 7) |
+| **Branches** | WH (مخزن) + TNT (طلعت حرب) + RGB (الرجبي) |
+| **جهاز الكاشير** | كمبيوتر واحد متصل بالإنترنت + (مستقبلاً) local server |
+
+---
+
+## 2️⃣ الأدوار والصلاحيات (8 أدوار)
+
+```javascript
+ROLES = {
+  SUPER: 'super',
+  ADMIN_PLUS: 'admin_plus',
+  ADMIN: 'admin',
+  CASHIER: 'cashier',
+  WHOLESALE: 'wholesale',
+  RETAIL: 'retail',
+  DELIVERY: 'delivery',
+  GUEST: 'guest'
+}
+```
+
+### جدول الصلاحيات الكامل
+
+| الصلاحية | super | admin_plus | admin | cashier | trader | retail | delivery |
+|---------|:-----:|:----------:|:-----:|:-------:|:------:|:------:|:--------:|
+| المنتجات (إدارة) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| البراندات/التصنيفات | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| الطلبات | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Reserve/Commit (مخزون) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| تأكيد استلام نقد | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| الصندوق (كتابة) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| الفروع | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| النقل (transfers) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| مخزون الفرع (عرض) | ✅ | ✅ | ✅ | ✅ (فرعه) | ❌ | ❌ | ❌ |
+| بيع كاشير (POS) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| مصروفات (إضافة) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| مصروفات (اعتماد) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| مرتجعات | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| تلفيات | ✅ | ✅ | ✅ | ✅(pending) | ❌ | ❌ | ❌ |
+| تقفيل يومي | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| أقساط | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| إعدادات النظام | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Bootstrap | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **🆕 رؤية `branchPrice`** | ✅ | ✅ | ✅ | ✅ (فرعه) | ❌ | ❌ | ❌ |
+| **🆕 استخدام `branch-price-check.html`** | ✅ | ✅ | ❌ | ✅ (فرعه) | ❌ | ❌ | ❌ |
+| **🆕 Local Server (Phase 7)** | ✅ (setup) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **🆕 Barcode-on-Paper generation** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+**قواعد صارمة:**
+- **الموصل:** صفحات `delivery/*` فقط → غيرها → `/delivery/blocked.html`
+- **الكاشير:** كل شيء مرتبط بفرعه فقط (`branchId` من `cashier.branchId`)
+- **`branchPrice` لا يظهر أبدًا** في `store-wholesale.html` أو `store-retail.html`
+
+---
+
+## 3️⃣ المسارات المحدّثة
+
+| الدور | صفحة الدخول | الوجهة بعد Login |
+|-------|-------------|-------------------|
+| super/admin_plus/admin | `/admin/login.html` | `/admin/dashboard.html` |
+| wholesale | `/trader/login.html` | `/trader/home.html` |
+| retail | `/customer/login.html` | `/customer/home.html` |
+| cashier | `/cashier/login.html` | `/cashier/home.html` |
+| delivery | `/delivery/login.html` | `/delivery/home.html` |
+
+**مسارات قديمة محذوفة:**
+- `customer-login.html` → `customer/login.html`
+- `trader-login.html` → `trader/login.html`
+- `cashier-login.html` → `cashier/login.html`
+- `delivery-login.html` → `delivery/login.html`
+- `admin/home.html` → **محذوف** → `admin/dashboard.html`
+
+**🆕 مسارات v18.0:**
+- `/branch-price-check.html` — عرض سعر الفرع (مستقلة — Optional Login)
+
+**🆕 مسارات Phase 7 (Local Server):**
+- `http://<local-ip>:<port>/` — الموقع المحلي للزبون
+- `http://<local-ip>:<port>/branch-price-check.html` — عرض السعر المحلي
+- `http://<local-ip>:<port>/store-retail.html` — متجر قطاعي محلي
+
+---
+
+## 4️⃣ هيكل الملفات + الحالة
+
+```
+📁 gomla/
+├── 📁 assets/
+│   ├── css/
+│   │   ├── style.css              ✅
+│   │   ├── invoice-print.css      ✅
+│   │   └── pwa.css                ✅
+│   ├── js/
+│   │   ├── firebase-config.js     ✅ v8.4
+│   │   ├── main.js                ✅ v8.7
+│   │   ├── public.js              ✅ v6.0
+│   │   ├── invoice-print.js       ✅
+│   │   ├── pwa-register.js        ⏳ (Phase 4)
+│   │   ├── 🆕 idb-cache.js        ⏳ (Phase 3.5) — IndexedDB helper
+│   │   ├── 🆕 product-sync.js     ⏳ (Phase 3.5) — Firestore→IDB syncer
+│   │   ├── 🆕 sw.js               ⏳ (Phase 3.5) — Service Worker
+│   │   ├── 🆕 local-server-bridge.js ⏳ (Phase 7) — sync layer
+│   │   └── 🆕 local-queue.js      ⏳ (Phase 7) — offline order queue
+│   ├── components/
+│   │   ├── header.html            ✅
+│   │   ├── footer.html            ✅
+│   │   └── sidebar.html           ✅
+│   └── images/                    ✅
+│
+├── 📁 admin/                      (34 صفحة)
+│   ├── login.html                 ✅
+│   ├── dashboard.html             ✅ v1.0
+│   ├── bootstrap.html             ✅ v1.1
+│   ├── products.html              ✅ v3.2 (سيتم v4.0 — branchPrice)
+│   ├── customers.html             ✅ v2.0
+│   ├── branches.html              ✅ v1.0
+│   ├── transfers.html             ✅ v1.0
+│   ├── orders.html                ⏳ (بعد checkout v6.0)
+│   ├── invoices.html              ⏳
+│   ├── cashbox.html               ⏳
+│   ├── inventory-reports.html     ⏳ 🆕
+│   ├── branch-inventory.html      ⏳ 🆕
+│   ├── financial-reports.html     ⏳
+│   ├── expenses.html              ⏳
+│   ├── employees.html             ⏳
+│   ├── salary-payments.html       ⏳
+│   ├── returns.html               ⏳
+│   ├── supplier-returns.html      ⏳
+│   ├── purchases.html             ⏳
+│   ├── damages.html               ⏳
+│   ├── daily-closes.html          ⏳
+│   ├── debts.html                 ⏳
+│   ├── cash-flow.html             ⏳
+│   ├── installments.html          ⏳
+│   ├── settings.html              ⏳
+│   ├── shipping-rates.html        ⏳
+│   ├── suppliers.html             ⏳
+│   ├── daily-sales.html           ⏳
+│   ├── extract-pdf.html           ⏳
+│   ├── cardoona-traders.html      ⏳
+│   ├── brands-manager.html        ⏳
+│   ├── reports.html               ⏳
+│   ├── barcode-scanner.html       ⏳
+│   ├── generate-codes.html        ✅
+│   ├── delivery-agents.html       ✅
+│   ├── assign-delivery.html       ⏳
+│   ├── delivery-settlements.html  ⏳
+│   ├── registration-requests.html ✅
+│   ├── financial-transactions.html✅
+│   ├── support.html               ✅
+│   ├── content-manager.html       ✅
+│   ├── sections-manager.html      ✅
+│   ├── cashier-sales-manage.html  ⏳
+│   ├── profile.html               ⏳
+│   └── 🆕 local-server-setup.html ⏳ (Phase 7) — إعداد Local Server
+│
+├── 📁 cashier/                    (6 صفحات)
+│   ├── login.html                 ✅
+│   ├── home.html                  ⏳
+│   ├── sales.html                 ✅ v5.0 🎉
+│   ├── inventory.html             ⏳
+│   ├── history.html               ⏳
+│   └── reports.html               ⏳
+│
+├── 📁 customer/                   (7 صفحات)
+│   ├── login.html                 ✅
+│   ├── register.html              ✅
+│   ├── home.html                  ✅ v3.0
+│   ├── orders.html                ✅
+│   ├── invoices.html              ✅
+│   ├── balance.html               ✅
+│   └── profile.html               ✅
+│
+├── 📁 trader/                     (2 صفحات)
+│   ├── login.html                 ✅
+│   └── home.html                  ✅
+│
+├── 📁 delivery/                   (8 صفحات)
+│   ├── login.html                 ✅
+│   ├── home.html                  ✅
+│   ├── orders.html                ✅
+│   ├── available.html             ✅
+│   ├── order-details.html         ✅
+│   ├── collections.html           ✅
+│   ├── profile.html               ✅
+│   └── blocked.html               ✅
+│
+├── 📄 الصفحات العامة (27)
+│   ├── index.html                 ⏳ 🎨 Redesign v2.0 (Phase 3.5)
+│   ├── store-wholesale.html       ✅ v2.0
+│   ├── store-retail.html          ✅
+│   ├── categories.html            ✅
+│   ├── category-products.html     ✅
+│   ├── brand-products.html        ✅
+│   ├── offers.html                ⏳
+│   ├── discounts.html             ⏳
+│   ├── cart.html                  ✅
+│   ├── checkout.html              ⏳ (v6.0 — Reserve)
+│   ├── order-success.html         ⏳
+│   ├── invoice.html               ⏳
+│   ├── product-details.html       ⏳
+│   ├── login.html                 ✅
+│   ├── register-guide.html        ✅
+│   ├── tracking.html              ✅
+│   ├── wishlist.html              ✅
+│   ├── notification.html          ✅
+│   ├── support.html               ✅
+│   ├── about.html                 ✅
+│   ├── privacy-policy.html        ✅
+│   ├── shipping-policy.html       ✅
+│   ├── exchange-policy.html       ✅
+│   ├── terms.html                 ✅
+│   ├── faq.html                   ✅
+│   ├── 🆕 branch-price-check.html ⏳ (Phase 3.5) — Standalone Offline
+│   ├── 🆕 local-home.html         ⏳ (Phase 7) — Local Server Home
+│   └── 🆕 products-cache.json     ⏳ (Phase 3.5) — Seed file for offline
+│
+├── 📁 local-server/               🆕 (Phase 7 — Local Server files)
+│   ├── server.js                  ⏳ (Node.js + Express)
+│   ├── package.json               ⏳
+│   ├── public/                    ⏳ (نسخة من الـ site)
+│   ├── setup-wifi.bat             ⏳ (Windows — WiFi hotspot)
+│   ├── setup-wifi.sh              ⏳ (Linux — hostapd)
+│   ├── start-server.bat           ⏳
+│   └── README.md                  ⏳
+│
+├── CONSTITUTION.md                ✅ v18.0 (هذا الملف)
+├── firestore.rules                ✅ v1.3 (سيتم تحديثه)
+└── README.md                      ⏳
+```
+
+**أرقام v18.0:**
+- ✅ مكتمل: ~34 صفحة
+- ⏳ متبقي: ~30 صفحة
+- 🆕 في v18.0: `branch-price-check.html` + `products-cache.json`
+- 🆕 في Phase 7: `local-server/*` + `local-home.html` + `local-server-setup.html`
+
+---
+
+## 5️⃣ Collections (64 + 3 في Phase 7)
+
+### المستخدمون (7)
+`admins`, `cashiers`, `customers`, `users`, `delivery_agents`, `delivery_lookup`, `trader_lookup`
+
+### المنتجات والعلامات (3)
+`products`, `categories`, `brands`
+
+### الفروع والمخزون (4)
+`branches`, `branch_inventory`, `transfers`, `inventory_snapshots`
+
+### التجارة (6)
+`cart`, `wishlist`, `orders`, `invoices`, `invoice_archives`, `manual_sales`
+
+### البيع المباشر (2)
+`cashier_sales`, `cashier_sales_audit`
+
+### المالية (14)
+`suppliers`, `purchases`, `cashbox`, `daily_sales`, `financial_notifications`, `expenses`, `salaries`, `damages`, `employees`, `salary_payments` ⏳, `returns` ⏳, `supplier_returns_pending` ⏳, `installment_plans` ⏳, `daily_closes` ⏳
+
+### الإشعارات (4)
+`notifications`, `customer_notifications`, `admin_notifications`, `whatsapp_outbox`
+
+### السجلات (3)
+`activityLog`, `barcode_scans`, `price_check_logs`
+
+### المحتوى (8)
+`quotes`, `news`, `ads`, `slider`, `custom_sections`, `site_content`, `public_stats`, `shipping_rates`
+
+### الصفحات القانونية (5 + 5 meta)
+`privacy_sections`, `shipping_sections`, `exchange_sections`, `terms_sections`, `faq_sections` + 5 meta
+
+### الدعم والتوصيل (3)
+`support_tickets`, `delivery_collections`, `registration_requests`
+
+### كرتونة (2)
+`cardoona_invoices`, `cardoona_extractions`
+
+### 🆕 v18.0 Collections (2 جديدة)
+- `price_check_cache` — نسخة Firestore من كاش المنتجات
+- `product_price_snapshots` — أرشيف أسعار
+
+### 🆕 Phase 7 Collections (3 جديدة)
+- `local_server_sessions` — جلسات الاتصال بالـ local server
+- `local_server_orders` — الطلبات المُستقبَلة من الزبائن المحليين قبل push إلى Firestore
+- `barcode_papers` — سجل الباركودات الورقية المطبوعة (inventory + tracking)
+
+**الإجمالي v18.0:** 64 collection
+**الإجمالي بعد Phase 7:** 67 collection
+
+---
+
+## 6️⃣ Schema Versions
+
+### `products` — Master + WH Stock + branchPrice
+
+```javascript
+{
+  // البيانات الأساسية
+  id, name, categoryId, categoryName, brandId, brandName,
+  description, notes, traderNotes,
+  barcode, sku, keywords,
+
+  // الوحدات
+  unit: 'كرتونة' | 'بالة' | 'كجم' | 'علبة' | 'قطعة' | ...,
+  piecesPerUnit: 12,
+  retailUnit: 'قطعة',
+
+  // primaryUnit + unitBreakdown (Proposed — لم يُنفذ)
+  primaryUnit: 'كرتونة',
+  unitBreakdown: { كرتونة: 12, بالة: 60, باكت: 4 },
+
+  // المخزون في المخزن المركزي
+  warehouseStock: 0,
+  warehousePieces: 0,
+  warehouseMinAlert: 10,
+  reservedQty: 0,           // WH reserve
+  stockQuantity: 0,         // = warehouseStock × piecesPerUnit + warehousePieces
+
+  // الأسعار
+  wholesalePrice: 0,         // للوحدة (WH)
+  retailPrice: 0,            // للقطعة (RTL)
+  purchasePrice: 0,          // super + admin_plus فقط
+
+  // 🆕 v18.0 — سعر الفرع
+  branchPrice: {
+    TNT: 12.50,
+    RGB: 13.00
+    // WH لا يحتاج
+  },
+  hasBranchPrice: false,
+
+  // العروض
+  hasRetailOffer: false,
+  retailOfferPrice: 0,
+  retailOfferStart: null,
+  retailOfferEnd: null,
+
+  // الخصومات
+  hasWholesaleDiscount: false,
+  wholesaleDiscountPercent: 0,
+  wholesaleDiscountStart: null,
+  wholesaleDiscountEnd: null,
+
+  // النشر
+  available: true,
+  maxOrder: null,
+  lowStockThreshold: 5,
+
+  createdAt, updatedAt, createdBy, updatedBy
+}
+```
+
+### `branch_inventory` — الفروع + branchPrice
+
+```javascript
+{
+  id: `${branchId}_${productId}`,
+  branchId: 'TNT' | 'RGB',
+  productId: 'prod_xyz',
+
+  piecesQty: 0,           // الكمية الفعلية
+  reservedQty: 0,         // محجوز لطلبات pending
+  availableQty: 0,        // = piecesQty - reservedQty
+
+  // 🆕 v18.0 — سعر الفرع
+  branchPrice: 12.50,     // = products.branchPrice[this.branchId]
+
+  minAlert: 10,
+  productName, productImage, unit, piecesPerUnit,
+  lastUpdated, updatedBy
+}
+```
+
+### `branches`
+
+```javascript
+{
+  id: 'WH' | 'TNT' | 'RGB',
+  code: 'WH' | 'TNT' | 'RGB',
+  name: 'المخزن المركزي' | 'طلعت حرب' | 'الرجبي',
+  type: 'warehouse' | 'retail' | 'wholesale',
+  isWarehouse: false,
+  address, phone, managerId, managerName,
+  regions: [],
+  active: true,
+  createdAt, updatedAt, createdBy, updatedBy
+}
+```
+
+### `orders`
+
+```javascript
+{
+  // العميل
+  customerId, customerName, customerPhone, customerPhone2,
+  customerAddress, deliveryAddress, deliveryChoice,
+  isGuest, storeType, userRole,
+
+  // Reserve fields
+  reserved: false,
+  reservedAt: null,
+  released: false,
+  releasedAt: null,
+  releaseReason: '',
+
+  // 🆕 Phase 7 — Local Server fields
+  source: 'website' | 'local_server' | 'pos' | 'manual',
+  localServerId: null,      // معرف جهاز الـ local server
+  localOrderId: null,       // معرف الطلب المحلي
+
+  // الفرع
+  branchId: 'WH' | 'TNT' | 'RGB',
+
+  // الشحن
+  region, regionLocked, deliveryDate, notes,
+
+  // المنتجات
+  items: [{
+    productId, productName, quantity, unit, price, total, imageUrl,
+    branchPriceUsed: null   // 🆕 v18.0
+  }],
+
+  // المبالغ
+  subtotal, shippingCost, total, isFreeShipping,
+
+  // الدفع
+  paymentMethod, paymentMethodLabel, paymentFeePercent,
+  paymentFee, grandTotal, paymentProof, paymentProofUploadedAt,
+  installmentDays, installmentStatus,
+
+  // التوصيل
+  deliveryStatus, deliveryAgentId, deliveryAgentName,
+  deliveryAgentPhone, assignedAt, assignedBy,
+  pickedUpAt, deliveredAt, failedReason, deliveryNotes,
+
+  // تحصيل
+  cashCollected, cashCollectedAt, cashHandedToAdmin, cashHandedAt,
+
+  // الحالة
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'auto_cancelled',
+  paymentStatus: 'unpaid' | 'pending' | 'paid' | 'awaiting_admin' | 'awaiting_cardoona' | 'awaiting_agent',
+  paid, remaining,
+
+  // الفواتير
+  invoiceGenerated: false,
+  invoiceId: '',
+
+  // Balance
+  balanceApplied: false,
+  balanceAppliedAt: null,
+
+  // التتبع
+  modifications: [],
+  notifications_sent: [],
+
+  // التواريخ
+  orderDate, createdAt, updatedAt
+}
+```
+
+### `transfers`
+
+```javascript
+{
+  id,
+  fromBranchId, fromBranchName, fromBranchCode,
+  toBranchId, toBranchName, toBranchCode,
+  items: [{
+    productId, productName, productImage,
+    unit, piecesPerUnit,
+    units, extraPieces, totalPieces
+  }],
+  totalItems, totalPieces,
+  status: 'completed' | 'cancelled',
+  notes,
+  requestedBy, requestedByName, requestedAt,
+  completedAt, completedBy, completedByName
+}
+```
+
+### `employees`
+
+```javascript
+{
+  id, name, phone,
+  employeeType: 'admin_plus' | 'admin' | 'cashier' | 'delivery' | 'branch_manager' | 'worker' | 'accountant',
+  branchId, userId, userType,
+  baseSalary, allowances: {housing, transport, phone, other},
+  incentiveConfig: {perDelivery, perSuccessfulCollection},
+  active, advances, notes,
+  createdAt, updatedAt
+}
+```
+
+### `cashbox`
+
+```javascript
+{
+  id,
+  type: 'income' | 'expense',
+  category: 'order_payment' | 'cashier_sale' | 'cardoona_sale' | 'manual_sale' |
+            'installment_payment' | 'expense' | 'supplier_payment' | 'supplier_refund' |
+            'customer_refund' | 'salary' | 'damage' | 'other',
+  source: 'website' | 'cashier' | 'cardoona' | 'manual' | 'local_server',
+  branchId,
+  relatedId, relatedType,
+  amount, description,
+  method: 'cash' | 'instapay' | 'wallet' | 'transfer',
+  attachments: [],
+  dailyCloseId, isOpening,
+  refundOf, isRefund,
+  status: 'pending' | 'approved' | 'rejected',
+  approvedBy, approvedByName, approvedAt, rejectionReason,
+  createdBy, createdByName, createdByRole, createdAt
+}
+```
+
+### 🆕 `price_check_cache`
+
+```javascript
+{
+  id: productId,
+  name, barcode, imageUrl,
+  categoryName, description, usage, notes, keywords,
+  branchPrice: { TNT: 12.50, RGB: 13.00 },
+  retailPrice, wholesalePrice,
+  available,
+  lastUpdatedAt: Firestore.Timestamp,
+  syncedAt: Firestore.Timestamp
+}
+```
+
+### 🆕 `price_check_logs`
+
+```javascript
+{
+  id: autoId,
+  branchId,
+  productId, productName, barcode,
+  userId, userType,
+  action: 'scan' | 'manual' | 'not_found',
+  ip: '',
+  userAgent,
+  source: 'page' | 'local_server' | 'cashier',
+  timestamp: Firestore.Timestamp
+}
+```
+
+### 🆕 Phase 7 — `local_server_sessions`
+
+```javascript
+{
+  id: autoId,
+  serverId: 'MAIN-PC-TNT',        // معرف الجهاز
+  branchId: 'TNT',
+  ipAddress: '192.168.1.5',
+  localPort: 8080,
+  startedAt: Firestore.Timestamp,
+  lastHeartbeat: Firestore.Timestamp,
+  status: 'online' | 'offline' | 'degraded',
+  connectedClients: 0,             // عدد الزبائن المتصلين
+  pendingOrders: 0,                 // عدد الطلبات في الـ queue
+  pendingSync: 0,                   // عدد الطلبات اللي محتاجة push
+  version: '1.0.0',
+  metadata: {
+    os: 'Windows 11',
+    node: 'v20.10.0',
+    internetOnline: true,
+    uptime: 3600
+  }
+}
+```
+
+### 🆕 Phase 7 — `local_server_orders`
+
+```javascript
+{
+  id: autoId,                        // orderId محلي
+  serverId: 'MAIN-PC-TNT',
+  branchId: 'TNT',
+  // بيانات الطلب (نفس بنية orders)
+  customerName, customerPhone, customerAddress,
+  items: [{ productId, quantity, price, subtotal }],
+  subtotal, total,
+  paymentMethod,
+  // حالة الـ sync
+  syncStatus: 'pending' | 'syncing' | 'synced' | 'failed',
+  syncedAt: Firestore.Timestamp,
+  firestoreOrderId: null,            // يُملأ بعد push
+  retryCount: 0,
+  lastError: '',
+  // metadata
+  clientIP: '192.168.1.10',
+  userAgent: '',
+  createdAt: Firestore.Timestamp,
+  expiresAt: Firestore.Timestamp
+}
+```
+
+### 🆕 Phase 7 — `barcode_papers`
+
+```javascript
+{
+  id: autoId,
+  label: 'ورقة QR — طاولة 1',
+  barcode: 'LOCAL-TNT-001',          // الباركود على الورقة
+  qrContent: 'http://192.168.1.5:8080/?branch=TNT&table=1',
+  branchId: 'TNT',
+  printedAt: Firestore.Timestamp,
+  printedBy: 'cashier_name',
+  copies: 5,
+  status: 'active' | 'revoked' | 'expired',
+  expiresAt: null,                    // null = لا ينتهي
+  notes: '',
+  createdAt, updatedAt
+}
+```
+
+---
+
+## 7️⃣ الميزات في v18.0
+
+### 7.1 — `cashier/sales.html` v5.0 ✅
+
+**ما تم:**
+- ✅ POS كامل: بيع يومي / قطاعي / جملة
+- ✅ Autocomplete للعملاء
+- ✅ Autocomplete للمنتجات في البحث
+- ✅ عرض سعر (بحث ذكي + اقتراحات فورية + كاميرا + USB Scanner)
+- ✅ حاسبة احترافية (Glassmorphism + Tabs عادية/علمية + نسخ النتيجة + منطق % صحيح)
+- ✅ سلة موبايل Sheet
+- ✅ إدارة مديونية العملاء
+- ✅ Draft (localStorage)
+- ✅ حفظ في `cashier_sales` + `cashbox` (pending approval)
+- ✅ خصم من `branch_inventory.availableQty`
+- ✅ ربط `main.js` v8.7 (aliases: `openCalc`, `closeCalc`)
+- ✅ USB Barcode Scanner Global Listener (بدون focus على حقل معين)
+- ✅ **منطق `%` الصحيح:** مع `+`/`−` يُحسب نسبة من الرقم الأول | مع `×`/`÷` يُقسم على 100
+
+**المتبقي:**
+- ⏳ طباعة الفاتورة (invoice-print.js integration)
+- ⏳ approval workflow (admin_plus يوافق على cashbox)
+
+### 7.2 — 🎨 Homepage Redesign (Phase 3.5)
+
+**Hero Section:**
+- Slider رئيسي (من `slider` collection) — 3-5 صور
+- CTA buttons: "تسوق الآن" (retail) + "بوابة التجار" (wholesale)
+- شريط بحث ذكي (dropdown live suggestions)
+- 4 كروت سريعة: "عروض اليوم" / "الأكثر مبيعًا" / "وصل حديثًا" / "الأكثر طلبًا"
+
+**Categories Grid:**
+- 8-12 تصنيف (grid 2x4 / 3x4 / 4x3 حسب الشاشة)
+- كل تصنيف: صورة + اسم + عدد المنتجات
+- Hover: zoom بسيط + shadow
+
+**Featured Products:**
+- 8 منتجات مميزة (scrollable rows)
+- كل منتج: صورة + اسم + سعر + زر "إضافة للسلة"
+- Badges: "خصم" / "جديد" / "الأكثر مبيعًا"
+
+**Brands Strip:**
+- شريط أفقي scrollable للبراندات
+
+**Trust Signals:**
+- 4 أيقونات: "توصيل سريع" / "دفع آمن" / "ضمان الاستبدال" / "دعم 24/7"
+
+**Customer Reviews:**
+- 3-6 آراء عملاء (من `quotes`)
+
+**Newsletter (اختياري):**
+- "اشترك ليصلك أحدث العروض"
+
+**Mobile-First:**
+- Hero أطول
+- Categories grid 2x4
+- منتجات في swipeable carousel
+
+**CSS:**
+- أنيميشن Fade-in on scroll (Intersection Observer)
+- Lazy loading للصور
+- Skeleton loading
+
+**JS:**
+- `index.js` (جديد)
+- استخدام `public.js` للـ rendering
+
+### 7.3 — `products.html` v4.0 — إضافة `branchPrice`
+
+**في نموذج إضافة/تعديل منتج:**
+```
+┌─────────────────────────────────────────────┐
+│ الأسعار                                      │
+├─────────────────────────────────────────────┤
+│ سعر الجملة (WH): [___]                      │
+│ سعر القطاعي (RTL): [___]                    │
+│ سعر الشراء: [___] (super + admin_plus فقط) │
+│                                             │
+│ 🆕 سعر الفرع (يظهر للكاشير فقط):           │
+│ ├── طلعت حرب (TNT): [___]                  │
+│ └── الرجبي (RGB): [___]                    │
+│ ☐ استخدام سعر قطاعي كسعر فرع افتراضي       │
+└─────────────────────────────────────────────┘
+```
+
+**في القائمة:**
+- عمود جديد (اختياري): "أسعار الفروع"
+- يظهر فقط لو `hasBranchPrice === true`
+
+**في البحث:**
+- فلتر جديد: "منتجات لها سعر فرع"
+
+### 7.4 — `branch-price-check.html` — Standalone Offline Page
+
+**الوصف:** صفحة احترافية مستقلة تعرض سعر المنتج وتفاصيله داخل الفرع، تعمل Online + Offline.
+
+**التصميم:**
+
+```
+┌─────────────────────────────────────────────┐
+│              🏪 (لوجو أولاد شعلان)         │
+│           أولاد شعلان للمنظفات والورقيات    │
+│              عرض سعر الفرع                 │
+├─────────────────────────────────────────────┤
+│                                             │
+│  📝 وجه رقم الباركود لقارئ الباركود         │
+│     أو استخدم كاميرا الهاتف                │
+│                                             │
+│  ┌───────────────────────────────────┐     │
+│  │ 🔍 امسح أو اكتب الباركود...       │ 📷  │
+│  └───────────────────────────────────┘     │
+│                                             │
+├─────────────────────────────────────────────┤
+│  (منطقة النتيجة — تظهر بعد البحث)         │
+│  ┌───────────────────────────────────┐     │
+│  │   [صورة المنتج]                    │     │
+│  │   اسم المنتج                       │     │
+│  │   القسم: منظفات                    │     │
+│  │   💰 السعر في هذا الفرع: 12.50 ج   │     │
+│  │   📦 متوفر: 45 قطعة                │     │
+│  │   📝 الوصف / 🎯 الاستخدام          │     │
+│  └───────────────────────────────────┘     │
+│  ⏱️ يختفي تلقائيًا بعد 10 ثواني            │
+├─────────────────────────────────────────────┤
+│  🟢 متصل | 📥 تحديث البيانات | ⚙️ إعدادات  │
+└─────────────────────────────────────────────┘
+```
+
+**الوظائف:**
+1. **الإدخال:** حقل بحث + زر Camera + USB Scanner
+2. **البحث:** barcode (exact) → name (fallback) → IDB/Firestore
+3. **النتيجة:** صورة + اسم + قسم + سعر الفرع + مخزون + وصف + استخدام
+4. **Auto-Clear:** بعد 10 ثواني → تختفي + عداد تنازلي
+5. **Offline Mode:** SW cache + IDB
+6. **Sync التلقائي:** onSnapshot
+7. **JSON Import:** زر استيراد للطوارئ
+8. **JSON Export:** من `admin/products.html`
+
+**بنية JSON:**
+```json
+{
+  "version": 1,
+  "exportedAt": "2026-11-05T...",
+  "branchId": "TNT",
+  "products": [
+    {
+      "id": "prod_xyz",
+      "name": "منظف أرضيات لافندر",
+      "barcode": "6221031001234",
+      "imageUrl": "https://...",
+      "categoryName": "منظفات",
+      "description": "...",
+      "usage": "...",
+      "notes": "...",
+      "branchPrice": { "TNT": 12.50, "RGB": 13.00 },
+      "retailPrice": 13.00,
+      "available": true
+    }
+  ]
+}
+```
+
+### 7.5 — 🆕 Local Server Architecture (Phase 7)
+
+**هذا القسم يوثق المخطط المستقبلي لتحويل جهاز الكاشير إلى Local Server يخدم الزبائن المحليين.**
+
+#### 📖 السيناريو الكامل
+
+**الهدف:** عندما يدخل زبون إلى المحل، يفتح WiFi، يتصل بشبكة المحل، يمسح باركود ورقة (QR code) موجودة على الطاولة، فيفتح متصفح جواله → الموقع المحلي → يتصفح المنتجات → يعرض السعر → يطلب → الكاشير يستلم الطلب.
+
+#### 🏗️ المعمارية
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  الإنترنت (Cloud)                                        │
+│  ┌──────────────────────────────────────────────┐       │
+│  │  Firebase Firestore (Source of Truth)        │       │
+│  │  - products, orders, branch_inventory        │       │
+│  └──────────────────────────────────────────────┘       │
+│                       ▲                                  │
+│                       │ HTTPS                            │
+│                       │ (sync only)                      │
+│                       ▼                                  │
+├─────────────────────────────────────────────────────────┤
+│  المتجر (محلياً في المحل)                                │
+│  ┌──────────────────────────────────────────────┐       │
+│  │  الكاشير PC (Main Device)                    │       │
+│  │  - Cashier Dashboard                         │       │
+│  │  - branch-price-check.html                   │       │
+│  │  - cashier/sales.html                        │       │
+│  │  - Local Server (Node.js)                    │       │
+│  │  - WiFi Hotspot                              │       │
+│  └──────────────────────────────────────────────┘       │
+│                       │                                  │
+│                       │ LAN / WiFi                       │
+│                       ▼                                  │
+│  ┌──────────────────────────────────────────────┐       │
+│  │  الزبائن (Mobile Devices)                    │       │
+│  │  - Scan QR (paper)                           │       │
+│  │  - Browse local site                         │       │
+│  │  - Add to cart                               │       │
+│  │  - Submit order                              │       │
+│  └──────────────────────────────────────────────┘       │
+└─────────────────────────────────────────────────────────┘
+```
+
+#### 🔧 المكونات التقنية
+
+**1. الجهاز الرئيسي (Main PC):**
+- Windows 10/11 أو Linux
+- Node.js v20+ (لتشغيل local server)
+- متصل بالإنترنت (Ethernet أو WiFi)
+- يعمل 24/7 أثناء ساعات العمل
+
+**2. Local Server (Node.js + Express):**
+- يستضيف نسخة من الموقع على `http://<local-ip>:8080/`
+- يقدم ملفات HTML/CSS/JS من مجلد `local-server/public/`
+- يوفّر API endpoints:
+  - `GET /api/products` — قائمة المنتجات (من IDB المحلي)
+  - `POST /api/order` — استقبال طلب جديد
+  - `GET /api/order/:id` — حالة الطلب
+  - `GET /api/health` — حالة السيرفر
+- يزامن المنتجات مع Firestore (عند توفر الإنترنت)
+- يدفع الطلبات إلى Firestore (في queue عند انقطاع الإنترنت)
+
+**3. WiFi Hotspot:**
+- إما راوتر منفصل (الأنسب)
+- أو hotspot من الكمبيوتر نفسه (Windows Mobile Hotspot / Linux hostapd)
+- SSID: `AwladShaalan-Guest`
+- Password: يتغير دورياً (أمان)
+- IP Range: `192.168.1.0/24`
+
+**4. الباركود على الورق:**
+- QR Code مطبوع على ورق A5
+- يحتوي: `http://192.168.1.5:8080/?branch=TNT`
+- كل طاولة/نقطة لها QR مستقل (لتتبع المصدر)
+- يُولَّد تلقائياً من `admin/barcode-papers.html` (Phase 7)
+
+**5. تدفق البيانات:**
+
+```
+Customer Phone                    Local Server                Firestore
+     │                                 │                          │
+     │ 1. Scan QR                      │                          │
+     │ ───────────────────────────────►│                          │
+     │                                 │                          │
+     │ 2. GET /                        │                          │
+     │ ───────────────────────────────►│                          │
+     │ ◄───── HTML (cached) ───────────│                          │
+     │                                 │                          │
+     │ 3. GET /api/products            │                          │
+     │ ───────────────────────────────►│                          │
+     │ ◄───── JSON (from IDB) ─────────│                          │
+     │                                 │                          │
+     │ 4. User browses, adds to cart   │                          │
+     │                                 │                          │
+     │ 5. POST /api/order              │                          │
+     │ ───────────────────────────────►│                          │
+     │                                 │ 6. Store locally         │
+     │ ◄───── {orderId, status} ───────│    (local_server_orders) │
+     │                                 │                          │
+     │                                 │ 7. Push to Firestore     │
+     │                                 │ ────────────────────────►│
+     │                                 │ ◄────── OK ──────────────│
+     │                                 │                          │
+     │ 8. Cashier sees order on PC     │                          │
+     │ ◄───────────────────────────────│                          │
+```
+
+#### 🔄 وضع عدم الاتصال (Offline Resilience)
+
+**عندما ينقطع الإنترنت على الـ Main PC:**
+
+1. **الـ Local Server يستمر في العمل:**
+   - المنتجات من IDB (آخر نسخة)
+   - عرض الأسعار يعمل
+   - استقبال الطلبات يعمل
+   - الطلبات تُحفَظ في `local_server_orders` بحالة `pending`
+
+2. **عند عودة الإنترنت:**
+   - `local-server-bridge.js` يبدأ الدفع التلقائي
+   - كل طلب `pending` يُرسل إلى Firestore
+   - عند النجاح → `syncStatus: 'synced'`
+   - عند الفشل → retry كل 30 ثانية (max 10 محاولات)
+   - بعد 10 محاولات → `failed` → تنبيه للكاشير
+
+3. **المزامنة العكسية (Firestore → Local):**
+   - `onSnapshot` على `products` و `branch_inventory`
+   - أي تعديل في السعر/المخزون → يُحدِّث IDB فورًا
+   - الزبون التالي يرى السعر الجديد
+
+#### 🖨️ الباركود على الورق (Barcode-on-Paper)
+
+**الغرض:** الزبون لا يحتاج كتابة عنوان — يمسح ورقة → يفتح الموقع.
+
+**المحتوى:**
+```
+┌──────────────────────────────────────┐
+│                                      │
+│         [QR CODE IMAGE]              │
+│                                      │
+│   امسح الكود لعرض المنتجات           │
+│   Scan to view products              │
+│                                      │
+│   أولاد شعلان للمنظفات والورقيات     │
+│   طلعت حرب — طاولة 1                │
+│                                      │
+│   LOCAL-TNT-001                      │
+└──────────────────────────────────────┘
+```
+
+**QR Content:** `http://192.168.1.5:8080/?branch=TNT&table=1&t=LOCAL-TNT-001`
+
+**التتبع:**
+- كل ورقة لها `barcode` في collection `barcode_papers`
+- عند المسح → `?t=LOCAL-TNT-001` → يُسجَّل في `local_server_sessions`
+- إحصائيات: كم زبون فتح من كل طاولة؟ (تحليلات)
+
+**التوليد:**
+- `admin/barcode-papers.html` (Phase 7)
+- اختيار: الفرع + عدد الطاولات + التصميم
+- توليد PDF جاهز للطباعة
+- كل QR فريد
+
+#### 🛡️ الأمان
+
+**الشبكة:**
+- WiFi محمي بكلمة سر (WPA2/WPA3)
+- كل زبون يحصل على IP من DHCP
+- عزل الزبائن عن بعضهم (AP Isolation اختياري)
+
+**الـ Local Server:**
+- لا يوجد login مطلوب للتصفح (public read)
+- Order placement: rate-limited (max 3 orders/دقيقة لكل IP)
+- Input validation (server-side)
+- HTTPS محلي (self-signed cert) — اختياري لكن مُستحسن
+
+**البيانات الحساسة:**
+- `branchPrice` **لا يُعرض** في local server public pages
+- يُعرض فقط عند التحقق من cashier login
+- `purchasePrice` **لا يُرسل** إلى local server إطلاقًا
+
+**التحكم في الأمان:**
+- كلمة سر WiFi تتغير أسبوعياً
+- مراقبة الطلبات المشبوهة
+- Log كل activity في `price_check_logs`
+
+#### ⚙️ الإعداد (Setup)
+
+**المرة الأولى (super admin فقط):**
+
+1. تسجيل الدخول كـ super admin
+2. فتح `admin/local-server-setup.html`
+3. اتباع الخطوات:
+   - **Step 1:** تثبيت Node.js على الـ PC
+   - **Step 2:** تحميل `local-server/` folder
+   - **Step 3:** تشغيل `npm install`
+   - **Step 4:** تشغيل `start-server.bat` (Windows) أو `start-server.sh` (Linux)
+   - **Step 5:** إعداد WiFi Hotspot (دليل تفصيلي)
+   - **Step 6:** اختبار الاتصال من جهاز آخر
+   - **Step 7:** طباعة الباركودات
+   - **Step 8:** لصقها على الطاولات
+
+**التشغيل اليومي:**
+1. الكاشير يفتح `start-server.bat` (double-click)
+2. Windows Firewall يسمح بالاتصال
+3. Local Server يبدأ → يطبع IP
+4. الكاشير يفتح `cashier/sales.html` في المتصفح
+5. WiFi Hotspot يبدأ تلقائياً
+6. جاهز للعمل
+
+**الإيقاف:**
+1. إنهاء `start-server.bat` window
+2. إيقاف WiFi Hotspot
+
+#### 🧪 اختبار
+
+**Test 1 — Local Access:**
+- من نفس PC: `http://localhost:8080` → يعمل
+- من جهاز آخر على نفس الشبكة: `http://192.168.1.5:8080` → يعمل
+
+**Test 2 — Products Available:**
+- افتح `http://192.168.1.5:8080` → تشوف المنتجات
+- الأسعار تظهر
+- التصنيفات تظهر
+
+**Test 3 — Order Flow:**
+- أضف منتج للسلة
+- Checkout
+- اطلب
+- الكاشير يشوف الطلب فوراً
+
+**Test 4 — Offline Mode:**
+- افصل الإنترنت عن الـ Main PC
+- الزبون يفتح الموقع → يعمل
+- يطلب → يُحفَظ في queue
+- أعد الإنترنت → يُدفع الطلب تلقائياً
+
+**Test 5 — Realtime Sync:**
+- غيّر سعر منتج من `admin/products.html`
+- افتح `http://192.168.1.5:8080` من جديد
+- السعر الجديد يظهر (خلال ثواني)
+
+#### 📊 مراقبة
+
+**في `admin/dashboard.html`:**
+- كارت جديد: "Local Server Status"
+  - 🟢 Online / 🔴 Offline
+  - عدد الزبائن المتصلين
+  - عدد الطلبات المعلقة
+  - آخر heartbeat
+
+**في `admin/local-server-setup.html`:**
+- Live monitoring
+- Restart server button
+- View logs
+- Force sync
+
+#### ⚠️ القيود والتحذيرات
+
+| القيد | التوضيح |
+|-------|---------|
+| **جهاز واحد فقط** | Local Server يعمل على PC واحد. لا multi-instance. |
+| **عدد الزبائن** | حتى ~30-50 زبون متزامن (حسب HW). أكثر → يحتاج server أقوى. |
+| **المدى** | WiFi range ~30-50 متر (مباني) — استخدم Extenders لو مساحة كبيرة. |
+| **الإنترنت** | Local Server يعمل بدون internet، لكن sync محتاج internet. |
+| **الطاقة** | PC يجب أن يبقى شغال 24/7 (UPS مُستحسن). |
+| **الصيانة** | مراقبة logs يومياً في الأسبوع الأول. |
+| **الترقية** | تحديث `local-server/public/` يدوياً أو عبر git pull. |
+
+#### 💰 التكاليف المتوقعة
+
+| العنصر | التكلفة التقريبية |
+|--------|-------------------|
+| PC موجود | 0 ج (مستخدم) |
+| راوتر (اختياري) | 500-1500 ج |
+| UPS للطاقة | 1000-2000 ج |
+| ورق + طباعة QR | 100 ج/شهر |
+| Node.js + Local Server | 0 ج (مجاني) |
+| **الإجمالي مرة واحدة** | **1500-3500 ج** |
+
+#### 🎯 مؤشرات النجاح
+
+- ✅ 90% من الزبائن يفتحون الموقع خلال 15 ثانية من مسح QR
+- ✅ 0% over-selling (بسبب availableQty sync)
+- ✅ وقت استجابة الصفحة < 1.5 ثانية (على LAN)
+- ✅ 99% من الطلبات تُزامن في < 60 ثانية
+- ✅ الكاشير لا يحتاج أي تدخل تقني أثناء العمل
+
+---
+
+## 8️⃣ Workflows محدّثة
+
+### A) طلب أونلاين (website)
+
+```
+1. Guest/Customer → cart → checkout
+2. checkout v6.0 (NEW):
+   TRANSACTION:
+     if wholesale: products.reservedQty += qty
+     else:
+       branch_inventory.RGB.reservedQty += qty
+       branch_inventory.RGB.availableQty -= qty
+     orders.add({reserved: true, source: 'website'})
+3. Admin يعالج → status='processing' + balanceApplied
+4. Delivery → assigned → picked_up
+5. Delivered → cashCollected
+6. Admin Confirm:
+   TRANSACTION:
+     if wholesale:
+       products.warehouseStock -= units
+       products.reservedQty -= qty
+     else:
+       branch_inventory.piecesQty -= qty
+       branch_inventory.reservedQty -= qty
+     orders.update({
+       status:'delivered', reserved:false,
+       paymentStatus:'paid', invoiceGenerated: true
+     })
+     invoices.add()
+     cashbox.add({category:'order_payment'})
+```
+
+### B) طلب ملغي
+
+```
+TRANSACTION:
+  if wholesale: products.reservedQty -= qty
+  else:
+    branch_inventory.reservedQty -= qty
+    branch_inventory.availableQty += qty
+  orders.update({released:true, status:'cancelled'})
+```
+
+### C) Auto-Release (بعد 24 ساعة)
+
+```
+Orders where reserved=true and createdAt < now-24h:
+  → Release (زي B)
+  → orders.update({status:'auto_cancelled', releaseReason:'auto_timeout'})
+```
+
+### D) بيع كاشير (POS)
+
+```
+1. cashier/sales.html — يضيف منتجات من مخزون فرعه (availableQty)
+   → سعر الفرع = branchPrice[branchId] ?? retailPrice
+
+2. يحفظ:
+   TRANSACTION:
+     branch_inventory.piecesQty -= qty
+     branch_inventory.availableQty -= qty
+     cashier_sales.add({
+       cashboxStatus: 'pending_approval',
+       branchPriceUsed: price
+     })
+     cashbox.add({category: 'cashier_sale', status: 'pending', amount: paid})
+     price_check_logs.add({action: 'sale'})
+
+3. admin_plus يوافق:
+   TRANSACTION:
+     cashbox.update({status: 'approved'})
+     cashier_sales.update({cashboxStatus: 'approved'})
+```
+
+### E) كرتونة (كما في v17.2)
+
+### F) فاتورة يدوية (كما في v17.2)
+
+### G) نقل المخزون (transfers — v1.0 ✅)
+
+```
+TRANSACTION:
+  for each item:
+    // Deduct from source
+    if from WH: warehouseStock/Pieces -= totalPieces
+    else: branch_inventory.piecesQty -= totalPieces
+    
+    // Add to destination
+    if to WH: warehouseStock/Pieces += totalPieces
+    else: branch_inventory.piecesQty += totalPieces
+  
+  transfers.add({status: 'completed'})
+```
+
+### H) شراء (purchases)
+
+```
+TRANSACTION:
+  products.warehouseStock += qty (WH only)
+  if cash: cashbox.add({category:'supplier_payment'})
+  if credit: suppliers.balance += total
+```
+
+### 🆕 I) عرض سعر المنتج (Price Check)
+
+```
+1. يفتح branch-price-check.html:
+   - SW يخدم الصفحة (cache)
+   - IDB يُحمّل المنتجات (offline ready)
+   - Firestore onSnapshot يستمع (online)
+
+2. يمسح باركود:
+   a. USB Scanner → يُرسل الأحرف + Enter
+   b. Camera → Html5Qrcode.decode
+   c. Manual → يكتب
+
+3. البحث:
+   - IDB.findByBarcode(barcode) → نتيجة فورية
+   - لو مش موجود → IDB.findByName(query)
+
+4. عند نتيجة:
+   - render product card مع branchPrice
+   - أرشفة في price_check_logs (لو online)
+   - بدء auto-clear timer (10 ثواني)
+
+5. بعد 10 ثواني:
+   - clearResult() → الصفحة تعود نظيفة
+   - focus على input
+
+6. عند Offline:
+   - يعرض من IDB (آخر نسخة)
+   - indicator "🔴 غير متصل"
+```
+
+### 🆕 J) Admin يعدّل branchPrice
+
+```
+1. admin/products.html → يفتح منتج
+2. حقل "سعر الفرع" — TNT / RGB
+3. حفظ:
+   TRANSACTION:
+     products.update({
+       branchPrice: {TNT: 12.5, RGB: 13.0},
+       hasBranchPrice: true
+     })
+     branches.forEach(bid => {
+       const invRef = db.collection('branch_inventory').doc(`${bid}_${productId}`);
+       invRef.update({ branchPrice: newPrice[bid] });
+     });
+
+4. onSnapshot في branch-price-check.html يُحدِّث IDB تلقائيًا
+5. الكاشير يفتح الصفحة → السعر الجديد موجود ✅
+```
+
+### 🆕 K) Local Server Order Flow (Phase 7)
+
+```
+1. الزبون يمسح QR (ورقة على الطاولة)
+   ↓
+2. يفتح http://192.168.1.5:8080/?branch=TNT&table=1
+   ↓
+3. Local Server:
+   - يقدم الموقع من cache
+   - products من IDB
+   ↓
+4. الزبون يتصفح، يضيف للسلة
+   ↓
+5. Checkout: POST /api/order
+   ↓
+6. Local Server:
+   - validate input
+   - rate limit check
+   - save to local_server_orders (pending)
+   - create local_server_session
+   - return {orderId, status: 'received'}
+   ↓
+7. Local Server → Firestore (لو internet متاح):
+   - orders.add({
+       source: 'local_server',
+       localServerId: 'MAIN-PC-TNT',
+       localOrderId: orderId,
+       ...
+     })
+   - local_server_orders.update({syncStatus: 'synced'})
+   ↓
+8. Cashier PC يشوف الطلب فوراً (onSnapshot)
+   ↓
+9. الكاشير يجهز الطلب → status='delivered'
+   ↓
+10. transactions (commit + cashbox) كالمعتاد
+```
+
+### 🆕 L) Offline Recovery (Phase 7)
+
+```
+When internet returns on Main PC:
+
+1. local-server-bridge.js يبدأ
+2. Query local_server_orders where syncStatus='pending'
+3. For each:
+   a. try Firestore push
+   b. if success → syncStatus='synced', firestoreOrderId=X
+   c. if fail → retryCount++
+   d. if retryCount >= 10 → syncStatus='failed' + alert
+4. Every 30 seconds → check for pending orders
+5. On Main PC startup → immediate check
+```
+
+### 🆕 M) WiFi Setup Workflow (Phase 7)
+
+```
+Initial setup (one-time by super admin):
+
+1. Windows: Settings → Mobile Hotspot
+   - Network name: AwladShaalan-Guest
+   - Password: [strong 12-char]
+   - Turn on
+   
+2. OR dedicated router:
+   - SSID: AwladShaalan-Guest
+   - Password: [strong 12-char]
+   - DHCP range: 192.168.1.100-200
+   - AP isolation: OFF (للسماح للزبائن بالوصول للـ local server)
+   
+3. Main PC IP: static 192.168.1.5
+   - Windows → Network → Adapter → IPv4 settings
+   - IP: 192.168.1.5
+   - Subnet: 255.255.255.0
+   - Gateway: 192.168.1.1
+   
+4. Configure Node.js to bind 0.0.0.0:8080
+   
+5. Test: from phone → http://192.168.1.5:8080
+
+Daily:
+1. Ensure Main PC on
+2. Ensure WiFi Hotspot on
+3. Ensure Node.js running
+4. Check admin dashboard → local_server_sessions → online
+```
+
+---
+
+## 9️⃣ المشاكل المعروفة
+
+### ✅ تم حلها (Phase 0 + 1 + 2 + sales v5.0)
+
+| # | المشكلة | الحل |
+|---|---------|------|
+| A1 | API keys في client | ✅ Worker فقط |
+| A2-A10 | Security issues | 🟡 Rules مرنة (Phase 5) |
+| B4-B9 | products issues | ✅ products.html v3.2 |
+| B10, B11 | main.js issues | ✅ main.js v8.7 |
+| B15, B21, B22, B29, B38, B40 | مسارات قديمة | ✅ v2.0/v8.7 |
+| C3-C10 | Schema issues | ✅ migration |
+| H1, H2 | Worker issues | ✅ |
+| N7 | POS كاشير مفقود | ✅ cashier/sales.html v5.0 |
+| N9 | USB Scanner لا يعمل | ✅ Global Listener |
+| N10 | حاسبة بسيطة | ✅ FAMO Calculator Glass v2 |
+| N11 | عرض سعر لا يفتح في الديسكتوب | ✅ زر في pos-header-actions |
+| N12 | البحث في عرض السعر غير ذكي | ✅ Autocomplete فوري |
+| N18 | كتلة كود يتيمة في sales.html | ✅ تم حذفها |
+| N19 | مودال priceCheckModal غير مغلق | ✅ تم إغلاقه |
+
+### ⏳ متبقية — حرجة
+
+| # | المشكلة | الأولوية | المرحلة |
+|---|---------|----------|---------|
+| **N1** | checkout.html لا يعمل Reserve | 🔴 | Phase 2 |
+| **N2** | availableQty غير مستخدم في المتجر | 🔴 | Phase 2 |
+| **N3** | admin/orders.html — لا Commit/Release | 🔴 | Phase 2 |
+| **N4** | لا صفحة Total Inventory | 🔴 | Phase 2 |
+| **N5** | لا صفحة branch-inventory | 🔴 | Phase 2 |
+| **N6** | لا صفحة cashier/inventory | 🔴 | Phase 2 |
+| **N8** | Auto-release غير موجود | 🟡 | Phase 3 |
+| **N13** | branchPrice غير موجود في products | 🔴 | Phase 3.5 |
+| **N14** | branch-price-check.html مفقودة | 🔴 | Phase 3.5 |
+| **N15** | Homepage تحتاج Redesign | 🟡 | Phase 3.5 |
+| **N16** | Service Worker غير موجود | 🔴 | Phase 3.5 |
+| **N17** | IndexedDB caching غير موجود | 🔴 | Phase 3.5 |
+| **N20** | 🆕 Local Server files | 🔴 | Phase 7 |
+| **N21** | 🆕 Barcode-on-Paper generation | 🟡 | Phase 7 |
+| **N22** | 🆕 WiFi Hotspot setup | 🔴 | Phase 7 |
+| **N23** | 🆕 Offline order queue | 🔴 | Phase 7 |
+
+---
+
+## 🔟 ⚠️ القواعد الاستراتيجية الصارمة (must follow)
+
+### Rule 1: `main.js` = المصدر الوحيد للدوال العامة
+
+**ممنوع إعادة تعريف:**
+- `showToast`, `getCurrentUser`, `uploadImage`, `formatDate`, `protectAnyAdminPage`, `addToCart`, `generateCode`, `playBeep`, `getBusinessDate`, `getBusinessDateRange`, `calcWalletFee`
+
+**الاستخدام:** `window.xxx()` فقط.
+
+### Rule 2: لا API keys في `firebase-config.js`
+
+كل الخدمات عبر Worker:
+```javascript
+window.uploadImage(file)  // → Worker
+window.WORKER_ENDPOINTS.gemini  // → Worker
+window.WORKER_ENDPOINTS.pdf     // → Worker
+```
+
+**🚫 ممنوع في client:**
+- `IMGBB_API_KEY`
+- `CATBOX_USERHASH`
+- `GEMINI_API_KEY`
+
+### Rule 3: كل عملية مخزون = Transaction
+
+`checkout`, `orders`, `transfers`, `sales`, `purchases`, `returns` — كلها `db.runTransaction`.
+
+### Rule 4: `pageState` object في كل صفحة
+
+بدل `let isAdminPlus`:
+```javascript
+const pageState = { isSuper: false, isAdminPlus: false, ... };
+```
+
+### Rule 5: `branchPrice` لا يُعرض أبدًا في:
+
+- `store-wholesale.html`
+- `store-retail.html`
+- `checkout.html`
+- `cart.html`
+- `product-details.html`
+- `wishlist.html`
+- `offers.html`
+- `index.html` (public)
+- **🆕 `local-home.html`** (public)
+
+**يُعرض فقط في:**
+- `cashier/sales.html` (فرعه)
+- `cashier/inventory.html` (فرعه)
+- `branch-price-check.html` (بعد التحقق)
+- `admin/products.html` (تحرير)
+- `admin/inventory-reports.html`
+- `admin/branch-inventory.html`
+
+### Rule 6: Offline First
+
+كل صفحة تحتاج تعمل Offline **يجب**:
+1. تسجيل Service Worker
+2. استخدام IndexedDB
+3. `onSnapshot` sync تلقائي
+4. Fallback JSON يدوي
+
+### Rule 7: Auto-Clear Timer
+
+`branch-price-check.html` — نتيجة البحث **تُمسح تلقائيًا بعد 10 ثواني**.
+
+### 🆕 Rule 8: Local Server Security
+
+- `purchasePrice` **لا يُرسل** إلى local server
+- `branchPrice` **لا يُعرض** في public pages
+- Order placement: **rate limit** (3/min per IP)
+- WiFi: **WPA2/WPA3** فقط
+- HTTPS محلي **مُستحسن** (self-signed)
+
+### 🆕 Rule 9: Sync Ownership
+
+- Firestore = **Source of Truth** (للمخزون، الأسعار، الطلبات)
+- Local Server = **Cache + Queue** (offline resilience)
+- Local Server **لا يعدل** Firestore مباشرةً بدون bridge
+- أي تعديل من الكاشير → يذهب لـ Firestore أولاً → onSnapshot يعكس للـ IDB
+
+### 🆕 Rule 10: Barcode-on-Paper Tracking
+
+- كل ورقة QR لها `barcode_papers` entry
+- عند المسح → `?t=LOCAL-TNT-001` → يُسجَّل
+- الإحصائيات: عدد المسحات، معدل التحويل، الطلبات لكل طاولة
+
+### 🆕 Rule 11: Single Device
+
+- **جهاز واحد فقط** هو الـ Main PC
+- لا multi-instance
+- لا redundancy (Phase 8 → ممكن)
+- Backup: يومي على الـ cloud
+
+### 🆕 Rule 12: Data Sensitivity
+
+**حقول حساسة لا تُرسَل أبدًا إلى client**:
+- `purchasePrice`
+- `supplierCost`
+- `employeeSalary`
+- `profitMargin`
+
+---
+
+## 1️⃣1️⃣ المفاتيح والإعدادات
+
+```javascript
+// Firebase (مسموح في client)
+const firebaseConfig = {
+  apiKey: "AIzaSyCdU3HadKWtzKtTAO9x7mcVPq6eodTqPzA",
+  authDomain: "awlad-shalaan-wholesale.firebaseapp.com",
+  projectId: "awlad-shalaan-wholesale",
+  storageBucket: "awlad-shalaan-wholesale.firebasestorage.app",
+  messagingSenderId: "390602001768",
+  appId: "1:390602001768:web:05ec185f34ff0b5f7c1add"
+};
+
+// Worker
+window.WORKER_URL = 'https://awlad-shalaan-apis.awladsh3laan.workers.dev';
+window.WORKER_ENDPOINTS = {
+  uploadImage: `${WORKER_URL}/api/upload-image`,
+  gemini: `${WORKER_URL}/api/gemini`,
+  pdf: `${WORKER_URL}/api/pdf`,
+  health: `${WORKER_URL}/health`
+};
+
+// Constants
+window.WHATSAPP_NUMBER = '01068385028';
+window.PAYMENT_ACCOUNT = '01068385028';
+window.SUPPORT_EMAIL = 'awladsh3laan@gmail.com';
+window.SITE_URL = 'https://awladsh3laan.github.io/gomla';
+
+// 🆕 Phase 7
+window.LOCAL_SERVER_DEFAULTS = {
+  port: 8080,
+  bind: '0.0.0.0',
+  serverId: 'MAIN-PC-TNT',       // يُخصَّص في setup
+  branchId: 'TNT',                // يُخصَّص
+  wifiSSID: 'AwladShaalan-Guest',
+  ipRange: '192.168.1.0/24',
+  staticIP: '192.168.1.5',
+  sessionTimeout: 30 * 60 * 1000,   // 30 min
+  orderExpiry: 24 * 60 * 60 * 1000, // 24h
+  maxOrdersPerMinute: 3,
+  syncRetryInterval: 30 * 1000,     // 30 sec
+  maxRetries: 10
+};
+```
+
+---
+
+## 1️⃣2️⃣ CREDIT_CONFIG + الثوابت
+
+```javascript
+window.CREDIT_CONFIG = {
+  MAX_AMOUNT: 5000,
+  ALLOWED_DAYS: [7, 10],
+  INSTALLMENTS_PER_DAYS: { 7: 2, 10: 3 },
+  WALLET_FEE_PER_1000: 10,
+  MIN_AMOUNT: 500
+};
+
+window.WALLET_FEE_PERCENT = 1;
+window.WHOLESALE_MIN_ORDER = 1500;
+window.RETAIL_MIN_ORDER = 0;
+
+window.DEFAULT_BRANCHES = {
+  WH:  { code: 'WH',  name: 'المخزن المركزي', type: 'warehouse' },
+  TNT: { code: 'TNT', name: 'طلعت حرب',       type: 'retail' },
+  RGB: { code: 'RGB', name: 'الرجبي',         type: 'retail' }
+};
+
+window.RETURN_WINDOW_HOURS = 48;
+window.ORDER_RESERVATION_HOURS = 3;
+```
+
+---
+
+## 1️⃣3️⃣ Firestore Rules (v1.3 — مُحدَّث)
+
+**الملف الكامل موجود في `/gomstore.rules`** — سيُحدَّث قريباً.
+
+**الخلاصة:**
+- **Public read:** `products`, `categories`, `brands`, `slider`, `site_content`, `shipping_rates`, `public_stats`, `price_check_cache`, `barcode_papers` (limited fields)
+- **Admins فقط:** `employees`, `salary_payments`, `returns`, `supplier_returns_pending`, `installment_plans`, `daily_closes`, `whatsapp_outbox`
+- **Owner read:** `customers`, `delivery_agents`, `cart`, `wishlist`
+- **Staff (admin + cashier + delivery):** `orders`, `invoices`, `branch_inventory`, `cashier_sales`, `local_server_sessions`
+- **Local Server (via cashier session):** `local_server_orders`, `price_check_logs`
+- **Super only:** `system_pulse`, `barcode_papers` (write)
+- **Default:** deny all
+
+**⚠️ Phase 5:** Rules صارمة + اختبار شامل
+
+---
+
+## 1️⃣4️⃣ القرارات النهائية (v17.1 → v18.0)
+
+### v17.1 (1-126) — محفوظة كاملة
+### v17.2 (127-150) — محفوظة كاملة
+### v17.3 (151-175) — محفوظة كاملة
+
+### 🆕 v18.0 (176-200):
+
+| # | القرار |
+|---|--------|
+| 176 | `cashier/sales.html` v5.0 = POS كامل ✅ |
+| 177 | USB Barcode Scanner Global Listener في sales v5.0 (بدون focus) |
+| 178 | FAMO Calculator Glass v2 (Tabs عادية/علمية + Copy + منطق % صحيح) |
+| 179 | زر الحاسبة في `pos-header-actions` (ديسكتوب) |
+| 180 | Autocomplete فوري في عرض السعر (بحث محلي في `posState.products`) |
+| 181 | `products.branchPrice` = `{ branchId: price }` — **ممنوع في المتاجر** |
+| 182 | `products.hasBranchPrice` = boolean (للفلترة السريعة) |
+| 183 | `branch_inventory.branchPrice` = مرآة من `products.branchPrice[branchId]` |
+| 184 | `getProductPrice(p, context)` — context: `'retail'` \| `'wholesale'` \| `'cashier'` \| `'branch'` |
+| 185 | `branch-price-check.html` = Standalone Offline-First |
+| 186 | بدون هيدر/فوتر — فقط لوجو + إسم + barcode input + نتيجة |
+| 187 | Auto-clear بعد 10 ثواني + عداد تنازلي |
+| 188 | Service Worker (`sw.js`) = Cache-first للـ shell، Network-first للـ API |
+| 189 | IndexedDB (`idb-cache.js`) = products + meta |
+| 190 | `product-sync.js` = Firestore `onSnapshot` → IDB |
+| 191 | PWA Manifest (`manifest-price-check.json`) = installable app |
+| 192 | JSON Import يدوي = طوارئ للـ cold-start offline |
+| 193 | JSON Export من `admin/products.html` = seed file |
+| 194 | `price_check_cache` collection = نسخة lightweight للـ offline الأول |
+| 195 | `price_check_logs` = تحليلات (scan/manual/not_found) |
+| 196 | `product_price_snapshots` = أرشيف أسعار |
+| 197 | Homepage Redesign v2.0 = Hero slider + Categories grid + Featured + Brands + Reviews + Newsletter |
+| 198 | Mobile-first + Lazy Loading + Skeleton |
+| 199 | `products.html` v4.0 = branchPrice UI |
+| 200 | All pages use `getProductPrice()` — لا قراءة مباشرة من `p.retailPrice` |
+
+### 🆕 v18.0 — Phase 7 Decisions (201-220):
+
+| # | القرار |
+|---|--------|
+| 201 | **جهاز واحد** = Main PC + Local Server + Cashier Terminal |
+| 202 | **Local Server = Node.js + Express** على `http://192.168.1.5:8080` |
+| 203 | **Firestore = Source of Truth** — Local Server = cache + queue |
+| 204 | **Barcode-on-Paper** — QR Code على ورق يفتح Local Server |
+| 205 | **WiFi Hotspot** (SSID: `AwladShaalan-Guest`) — إما من PC أو راوتر منفصل |
+| 206 | **Offline Resilience** — Local Server يعمل بدون internet (queue للطلبات) |
+| 207 | **Auto-sync** — عند عودة الإنترنت → push pending orders |
+| 208 | **Rate limiting** — 3 orders/دقيقة per IP |
+| 209 | **No purchasePrice** يُرسل إلى local server |
+| 210 | **No branchPrice** في public pages |
+| 211 | **`local_server_sessions`** collection — heartbeat monitoring |
+| 212 | **`local_server_orders`** collection — offline queue |
+| 213 | **`barcode_papers`** collection — inventory of printed codes |
+| 214 | **QR tracking** — `?t=LOCAL-TNT-001` in URL |
+| 215 | **Static IP** for Main PC = `192.168.1.5` |
+| 216 | **Session timeout** = 30 min (idle) |
+| 217 | **Order expiry** = 24h (للـ queue) |
+| 218 | **Max 10 retries** for failed sync |
+| 219 | **HTTPS محلي** — self-signed cert (اختياري لكن مُستحسن) |
+| 220 | **Backup يومي** — Firestore + local server folder |
+
+---
+
+## 1️⃣5️⃣ الخطوة القادمة (بالترتيب)
+
+### 🔴 الأولوية القصوى — Phase 2 متبقي (15%)
+
+| # | الملف | المدة | الأولوية |
+|---|-------|-------|---------|
+| 1 | `checkout.html` v6.0 | 2 ساعة | 🔴 حرج |
+| 2 | `admin/orders.html` | 4 ساعات | 🔴 حرج |
+| 3 | `admin/inventory-reports.html` | 2 ساعة | 🔴 حرج |
+| 4 | `admin/branch-inventory.html` | 1 ساعة | 🔴 حرج |
+| 5 | `cashier/inventory.html` | 1 ساعة | 🔴 حرج |
+| 6 | تحديث `store-retail.html` (availableQty) | 30 دقيقة | 🔴 حرج |
+| 7 | تحديث `store-wholesale.html` (availableQty) | 30 دقيقة | 🔴 حرج |
+| 8 | تحديث `dashboard.html` (كارت Total) | 30 دقيقة | 🔴 حرج |
+| 9 | تحديث `main.js` (`getAvailableQty` helper) | 15 دقيقة | 🔴 حرج |
+
+### 🟡 Phase 3.5 — Offline Price Check + Redesign
+
+| # | الملف | المدة |
+|---|-------|-------|
+| 10 | `products.html` v4.0 (branchPrice UI) | 2 ساعة |
+| 11 | `sw.js` (Service Worker) | 1 ساعة |
+| 12 | `idb-cache.js` (IndexedDB) | 1 ساعة |
+| 13 | `product-sync.js` (Sync) | 1 ساعة |
+| 14 | `branch-price-check.html` | 3 ساعات |
+| 15 | `manifest-price-check.json` | 15 دقيقة |
+| 16 | `index.html` Redesign v2.0 | 4 ساعات |
+| 17 | `products-cache.json` seed | 15 دقيقة |
+| 18 | تحديث `firestore.rules` (3 collections) | 30 دقيقة |
+| 19 | تحديث `admin/products.html` (JSON export) | 30 دقيقة |
+
+### 🟢 Phase 3 — مالي/إداري (بعد Phase 2 + 3.5)
+- 20+ صفحة مالية وإدارية
+
+### 🟢 Phase 7 — Local Server (مستقبلي)
+- `local-server/server.js`
+- `local-server/public/` (نسخة من الـ site)
+- `local-server/setup-wifi.bat` / `.sh`
+- `admin/local-server-setup.html`
+- `admin/barcode-papers.html`
+- `local-home.html`
+- `assets/js/local-server-bridge.js`
+- `assets/js/local-queue.js`
+- تحديث `firestore.rules` (3 collections)
+
+---
+
+## 1️⃣6️⃣ كيفية الاستكمال في محادثة جديدة
+
+**أرسل هذا الملف وقول:**
+
+```
+هذا دستوري v18.0. اقرأه كاملاً.
+الحالة: Phase 2 — 85% مكتمل + Phase 3.5 مخطط + Phase 7 مخطط (Local Server).
+آخر شغل: cashier/sales.html v5.0 ✅.
+التالي: checkout.html v6.0 (Reserve) ثم Phase 3.5 (Offline Price Check + Redesign).
+أكمل من حيث توقفت — ابدأ بـ checkout.html v6.0.
+```
+
+**الملفات اللي في الـ repo:**
+
+**مكتملة حديثًا:**
+- `cashier/sales.html` v5.0
+
+**مكتملة سابقًا:**
+- `CONSTITUTION.md` v18.0
+- `firestore.rules` v1.2
+- `assets/js/firebase-config.js` v8.4
+- `assets/js/main.js` v8.7
+- `assets/js/public.js` v6.0
+- `admin/dashboard.html` v1.0
+- `admin/branches.html` v1.0
+- `admin/transfers.html` v1.0
+- `admin/products.html` v3.2
+- `admin/customers.html` v2.0
+- `admin/bootstrap.html` v1.1
+- `customer/home.html` v3.0
+- `checkout.html` v5.0
+- `store-wholesale.html` v2.0
+
+**سيُنشأ في Phase 3.5:**
+- `branch-price-check.html`
+- `assets/js/sw.js`
+- `assets/js/idb-cache.js`
+- `assets/js/product-sync.js`
+- `manifest-price-check.json`
+- `products-cache.json`
+
+**سيُنشأ في Phase 7:**
+- `local-server/` folder (Node.js)
+- `admin/local-server-setup.html`
+- `admin/barcode-papers.html`
+- `local-home.html`
+- `assets/js/local-server-bridge.js`
+- `assets/js/local-queue.js`
+
+---
+
+## 1️⃣7️⃣ ملاحظات ختامية
+
+1. **الدستور حي** — يُحدَّث بعد كل صفحة/مرحلة
+2. **كل صورة** تُرفع عبر `window.uploadImage` (Worker)
+3. **كل عملية مالية/مخزون** في Transaction
+4. **صفر API keys** في client
+5. **`main.js`** = مصدر واحد للدوال
+6. **`pageState`** object بدل متغيرات مستقلة
+7. **Reserve/Available** = قاعدة صارمة
+8. **Total Inventory** = WH + Σ branches
+9. **`branchPrice`** = سعر فرع (كاشير فقط)
+10. **Offline-First** = Service Worker + IndexedDB + Sync
+11. **Auto-clear** في price-check = 10 ثواني
+12. **Phase 5** = Rules صارمة (بعد كل الصفحات)
+13. **Spark Plan** فقط — بدون Cloud Functions
+14. **PWA** = كل صفحة يمكن تثبيتها كتطبيق
+15. **🆕 Local Server** = جهاز واحد + WiFi + Barcode-on-Paper
+16. **🆕 Firestore = Source of Truth**، Local Server = cache + queue
+17. **🆕 Offline Resilience** — Local Server يعمل بدون internet
+18. **🆕 QR Tracking** — كل ورقة لها `barcode_papers` entry
+19. **🆕 Rate Limiting** — 3 orders/دقيقة per IP
+20. **🆕 Data Sensitivity** — `purchasePrice`, `profitMargin` لا تُرسل أبدًا
+21. **🆕 Single Device** — لا multi-instance
+22. **🆕 Backup يومي** — Firestore + local folder
+23. **🆕 Session timeout** — 30 min للـ local sessions
+24. **🆕 Order expiry** — 24h في queue
+25. **🆕 Max 10 retries** — بعدها تنبيه للكاشير
+
+---
+
+**هذا هو المرجع الرسمي الكامل v18.0 ✅**
+**آخر تحديث:** 2026-11-05
+**الحالة:** Phase 2 — 85% + Phase 3.5 مخطط + Phase 7 مخطط
+**التالي:** `checkout.html` v6.0 → Phase 3.5 → Phase 7
+
+---
+
+## 📊 ملخص التغييرات من v18.0 (المختصر) → v18.0 (الموسع)
+
+| البند | قبل | بعد |
+|-------|-----|-----|
+| **Phase 7 (Local Server)** | ❌ غير مذكور | ✅ قسم كامل (7.5) + Workflows (K, L, M) |
+| **Collections** | 64 | **67** (+3 Phase 7) |
+| **قرارات** | 200 | **220** (+20 Phase 7) |
+| **قواعد صارمة** | 7 | **12** (+5 Phase 7) |
+| **Schemas** | 10 | **13** (+3 Phase 7) |
+| **Workflows** | 10 | **13** (+3 Phase 7) |
+| **مشاكل حرجة** | N1-N17 | **N1-N23** (+6) |
+| **تفاصيل Phase 7** | ❌ | ✅ 6 أقسام كاملة |
+| **حجم الدستور** | ~700 سطر | **~2000 سطر** |
+
+## 🎯 الخلاصة النهائية
+
+**الدستور الآن شامل:**
+- ✅ كل شيء من v18.0 الأصلي
+- ✅ تعديلات Phase 3.5 (Offline Price Check + Redesign)
+- ✅ **Phase 7 الكامل** (Local Server + WiFi + Barcode-on-Paper)
+- ✅ كل التفاصيل التقنية والتشغيلية
+- ✅ جاهز للاستكمال في أي محادثة جديدة
+
+**احفظه كـ `CONSTITUTION.md` في الـ repo.**
+
+**عند فتح محادثة جديدة، الصق هذا الدستور كاملاً وقل:**
+> "هذا دستوري v18.0 الكامل. اقرأه بالكامل. الحالة: Phase 2 — 85%. التالي: checkout.html v6.0. أكمل من حيث توقفت."
+
+**بالتوفيق في الاستكمال! 🚀**
