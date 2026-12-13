@@ -35,11 +35,11 @@
 
 | المرحلة | الحالة | ما تم |
 |---------|--------|-------|
-| **Phase 0** | ✅ 100% | 9 ملفات مُصلحة + Worker + Rules |
-| **Phase 1** | ✅ 100% | Seeds + Migrations (bootstrap.html) |
+| **Phase 0** | 🟡 حالة تاريخية | سبق توثيق إصلاحات وWorker؛ يلزم إعادة تحقق تشغيلي، ولا توجد نسخة Rules في المستودع |
+| **Phase 1** | 🟡 حالة تاريخية | Bootstrap موجود؛ يلزم التحقق من نتائج Seeds/Migrations على قاعدة البيانات الفعلية |
 | **Phase 2** | 🟡 التنفيذ الأساسي موجود | صفحات الطلبات والحجز والمخزون والكاشير موجودة؛ يلزم توحيد التدفقات واختبارها |
 | **Phase 2 — نواقص التكامل** | ⏳ | مهلة الحجز، ربط المنطقة بالفرع، توحيد عرض المتاح، واختبارات الذرية والتوافق |
-| **Phase 3** | ⏳ لم تبدأ | 20+ صفحة مالية/إدارية |
+| **Phase 3** | 🟡 تنفيذ جزئي غير محسوم | توجد صفحات مالية/إدارية فعلية؛ يلزم جرد وظائفها واختبارها قبل تحديد نسبة أو إعلان اكتمال |
 | **Phase 3.5** | ⏳ مخطط | **Offline Price Check** + **Homepage Redesign** |
 | **Phase 4** | ⏳ | Worker integration كامل |
 | **Phase 5** | ⏳ | Rules صارمة |
@@ -90,7 +90,7 @@
 - `branch-price-check.html`
 - `assets/css/pwa.css` و`assets/js/pwa-register.js`
 - `assets/js/idb-cache.js` و`assets/js/product-sync.js` و`assets/js/sw.js`
-- ملفات `local-server/*) و`local-home.html` و`admin/local-server-setup.html`
+- ملفات `local-server/*` و`local-home.html` و`admin/local-server-setup.html`
 - `README.md` و`firestore.rules`
 - `assets/js/core.js` و`assets/js/sidebar.js` و`assets/js/admin.js` المشار إليها في صفحة `admin/profile.html`؛ يجب اعتبار استدعاءاتها اعتمادًا مفقودًا يحتاج معالجة لاحقة.
 
@@ -161,7 +161,7 @@
 | Firebase Plan | **Spark مجاني** — بدون Cloud Functions |
 | Repo | فرع `main` (الفرع الافتراضي الحالي) |
 | **Worker URL** | `https://awlad-shalaan-apis.awladsh3laan.workers.dev` |
-| **Collections** | 64 (مُقرَّرة — سيُضاف 3 في Phase 7) |
+| **Collections** | 64 (عدد تصميمي غير متحقق من Firebase؛ 3 إضافية مخططة لـ Phase 7) |
 | **Branches** | WH (مخزن) + TNT (طلعت حرب) + RGB (الرجبي) |
 | **جهاز الكاشير** | كمبيوتر واحد متصل بالإنترنت + (مستقبلاً) local server |
 
@@ -395,11 +395,9 @@ ROLES = {
 
 **قائمة v18.0 الأصلية هي قائمة تخطيط وليست جردًا حاليًا؛ ملحق القسم 0.1 هو المرجع لحالة الملفات الفعلية.**
 
-**أرقام v18.0:**
-- ✅ مكتمل: ~34 صفحة
-- ⏳ متبقي: ~30 صفحة
-- 🆕 في v18.0: `branch-price-check.html` + `products-cache.json`
-- 🆕 في Phase 7: `local-server/*` + `local-home.html` + `local-server-setup.html`
+**أرقام v18.0 الأصلية (~34 مكتمل / ~30 متبقي) تقديرات تاريخية غير معتمدة بعد هذه المطابقة.**
+- `branch-price-check.html` و`products-cache.json`: غير موجودين حاليًا، ضمن Phase 3.5.
+- `local-server/*` و`local-home.html` و`local-server-setup.html`: مخططة لـ Phase 7، وغير موجودة حاليًا.
 
 ---
 
@@ -1908,7 +1906,8 @@ window.ORDER_RESERVATION_HOURS = 3;
 
 ---
 
-**هذا هو المرجع الرسمي الكامل v18.0 ✅**
+**هذا هو المرجع الرسمي الكامل v18.1 بعد مطابقة المستودع.**
+**الإصدار:** 18.1
 **آخر تحديث:** 2026-12-13
 **الحالة:** Phase 2 — الصفحات الأساسية موجودة، والتكامل والاختبارات ما زالت مطلوبة؛ Phase 3.5 مخطط جزئيًا وPhase 7 مستقبلية
 **التالي:** توحيد Reserve (3h) → توافق مسارات الدخول → توافق مخزون الفروع → Branch Price / Offline → Local Server مستقبلًا
