@@ -1046,8 +1046,6 @@
       const role = user ? user.data.role : ROLES.GUEST;
       const isWholesaleUser = role === ROLES.WHOLESALE;
       
-      const userData = getCurrentUser();
-      const role = userData ? userData.data.role : ROLES.GUEST;
       const stock = (role === ROLES.RETAIL || role === ROLES.GUEST)
         ? (Number(currentProduct.branchAvailableQty) || 0)
         : role === ROLES.WHOLESALE
