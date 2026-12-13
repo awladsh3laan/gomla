@@ -2952,6 +2952,11 @@ async function processDeliveryOrderTransition(options) {
       pendingOrdersCount: Number(agentData.pendingOrdersCount || 0)
     };
 
+    // لا نسمح بتمرير قيمة مالية تالفة إلى رصيد المندوب أو إحصاءاته.
+    if (!Object.values(stats).every(Number.isFinite)) {
+      throw new Error('بيانات رصيد المندوب غير سليمة؛ راجع الإدارة قبل إتمام العملية.');
+    }
+
     if (action === 'pickup') {
       if (!['assigned', 'unassigned'].includes(currentDeliveryStatus)) {
         throw new Error('لا يمكن استلام الطلب بهذه الحالة؛ ربما تم استلامه بالفعل.');
