@@ -1045,6 +1045,9 @@
         if (!trSnap.exists) throw new Error('الشحنة غير موجودة');
         const trData = trSnap.data();
         if (trData.status !== 'in_transit') throw new Error('الشحنة لم تعد في حالة "في الطريق"');
+        if (trData.toBranchId !== biState.currentBranchId) {
+          throw new Error('الشحنة لا تخص الفرع المحدد حاليًا');
+        }
         
         const destBranchId = trData.toBranchId;
         if (!destBranchId) throw new Error('لا يوجد فرع وجهة مسجل للشحنة');
