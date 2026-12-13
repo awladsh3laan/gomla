@@ -1,4 +1,7 @@
-# 📜 دستور المشروع — v17.3 (شامل + جاهز للاستكمال)
+# 📜 دستور المشروع — v17.3 (أرشيف تاريخي — تم تجاوزه)
+
+> **تنبيه أرشيفي — مراجعة 2026-12-13:** هذه نسخة v17.3 بتاريخها وسياقها التاريخي، وليست وصفًا لحالة المستودع الحالية. تم تجاوزها بالدستور `constitution v18.0 .md` (المحتوى الحالي v18.1). لا تعتمد نسب الإنجاز أو قوائم النواقص أو أسماء الفروع والملفات الواردة أدناه كحالة حالية؛ راجع ملحق مطابقة الواقع 0.1 في v18.1.  
+> **تعديل نافذ على سياسة الحجز:** مهلة تحرير الحجز التلقائي المعتمدة حاليًا هي **3 ساعات** للطلب المعلق غير المعتمد. أي ذكر لـ24 ساعة في هذا الأرشيف بخصوص Reserve يُعد ملغى بهذا التعديل. مهلة Offline Queue المستقبلية (إن نُفذت) موضوع منفصل.
 
 ```markdown
 # 📜 دستور مشروع أولاد شعلان للمنظفات والورقيات
@@ -722,11 +725,11 @@ TRANSACTION:
   orders.update({released:true, status:'cancelled'})
 ```
 
-### C) Auto-Release (بعد 24 ساعة)
+### C) Auto-Release (بعد 3 ساعات — تعديل نافذ)
 
 ```
 Cron-like (عبر admin manual أو on-login check):
-  Orders where reserved=true and createdAt < now-24h:
+  Orders where reserved=true and createdAt < now-3h:
     → Release (زي B)
     → orders.update({status:'auto_cancelled', releaseReason:'auto_timeout'})
 ```
@@ -968,7 +971,7 @@ window.DEFAULT_BRANCHES = {
 | 152 | **`products` = master data + WH stock** — مش إجمالي المخزون |
 | 153 | **`branch_inventory` = المصدر الوحيد لمخزون الفروع** |
 | 154 | **Reserve عند checkout فقط** — مش عند add-to-cart |
-| 155 | **Auto-release بعد 24 ساعة** من reserve لو مفيش دفع |
+| 155 | **Auto-release بعد 3 ساعات** من reserve للطلبات المعلقة غير المعتمدة — تعديل نافذ بتاريخ 2026-12-13 |
 | 156 | **Store pages** تقرأ `availableQty` (مش `piecesQty`) |
 | 157 | **Cashier يبيع** من `availableQty` فقط |
 | 158 | **Admin reports** تشوف الثلاثة (`piecesQty`, `reservedQty`, `availableQty`) |
@@ -1028,7 +1031,7 @@ window.DEFAULT_BRANCHES = {
 ```
 
 **الملفات اللي في الـ repo (GitHub):**
-- `CONSTITUTION.md` ← هذا الملف
+- `constitution.md` ← هذا الأرشيف التاريخي
 - `firestore.rules` ← v1.2
 - `assets/js/firebase-config.js` ← v8.3
 - `assets/js/main.js` ← v8.2
@@ -1085,7 +1088,7 @@ window.DEFAULT_BRANCHES = {
 
 ## 🎯 الخطوة القادمة
 
-**احفظ هذا الملف في الـ repo باسم `CONSTITUTION.md`.**
+**المسار الفعلي لهذا الأرشيف هو `constitution.md`. لا تستخدمه كمرجع حالة حالي؛ المرجع الحالي هو v18.1.**
 
 **بعد كده، في المحادثة الجديدة:**
 - قول: **"المرحلة 2 — 40% مكتمل. أكمل من `checkout.html` v6.0"**
