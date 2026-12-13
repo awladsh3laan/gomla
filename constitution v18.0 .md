@@ -251,10 +251,10 @@ ROLES = {
 │   ├── css/
 │   │   ├── style.css              ✅
 │   │   ├── invoice-print.css      ✅
-│   │   └── pwa.css                ✅
+│   │   └── pwa.css                ❌ غير موجود
 │   ├── js/
 │   │   ├── firebase-config.js     ✅ v8.4
-│   │   ├── main.js                ✅ v8.7
+│   │   ├── main.js                🟡 رأس الملف v8.4 (داخله تعليقات أحدث)
 │   │   ├── public.js              ✅ v6.0
 │   │   ├── invoice-print.js       ✅
 │   │   ├── invoice-storage.js     ✅ (Backblaze B2 عبر Worker)
