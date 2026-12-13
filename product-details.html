@@ -652,6 +652,36 @@
         }
 
         currentProduct = { id: doc.id, ...doc.data() };
+        const currentUser = getCurrentUser();
+        const currentRole = currentUser?.data?.role || ROLES.GUEST;
+        if (currentRole === ROLES.RETAIL || currentRole === ROLES.GUEST) {
+          const [branchSnap, inventorySnap] = await Promise.all([
+            db.collection('branches').where('active', '==', true).get(),
+            db.collection('branch_inventory').where('productId', '==', productId).get()
+          ]);
+          const userData = currentUser?.data || {};
+          const userRegion = userData.region || userData.city || userData.governorate || '';
+          const retailBranches = [];
+          branchSnap.forEach(branchDoc => {
+            const branch = { id: branchDoc.id, ...branchDoc.data() };
+            if (branch.active !== false && branch.type === 'retail') retailBranches.push(branch);
+          });
+          const regionBranches = userRegion
+            ? retailBranches.filter(branch => Array.isArray(branch.regions) && branch.regions.includes(userRegion))
+            : [];
+          const allowedIds = new Set(
+            regionBranches.length ? regionBranches.map(branch => branch.id) : retailBranches.map(branch => branch.id)
+          );
+          let availablePieces = 0;
+          inventorySnap.forEach(inventoryDoc => {
+            const inventory = inventoryDoc.data();
+            if (!allowedIds.has(inventory.branchId)) return;
+            availablePieces += Math.max(0,
+              (Number(inventory.piecesQty) || 0) - (Number(inventory.reservedQty) || 0)
+            );
+          });
+          currentProduct.branchAvailableQty = availablePieces;
+        }
 
         // التحقق من التوفّر
         if (currentProduct.available === false) {
@@ -713,7 +743,11 @@
       const profitMarginPercent = wholesalePrice > 0 ? ((profitPerUnit / wholesalePrice) * 100) : 0;
       
       // المخزون
-      const stock = p.stockQuantity || 0;
+      const stock = isRetailUser
+        ? (Number(p.branchAvailableQty) || 0)
+        : isWholesaleUser
+          ? Math.max(0, (Number(p.warehouseStock) || 0) * Math.max(1, Number(p.piecesPerUnit) || 1) + (Number(p.warehousePieces) || 0) - (Number(p.reservedPieces) || 0))
+          : (Number(p.stockQuantity) || 0);
       const maxOrder = p.maxOrder || 0;
       const isAvailable = stock > 0;
       const isLowStock = isAvailable && stock <= 5;
@@ -1013,7 +1047,13 @@
       const role = user ? user.data.role : ROLES.GUEST;
       const isWholesaleUser = role === ROLES.WHOLESALE;
       
-      const stock = currentProduct.stockQuantity || 0;
+      const userData = getCurrentUser();
+      const role = userData ? userData.data.role : ROLES.GUEST;
+      const stock = (role === ROLES.RETAIL || role === ROLES.GUEST)
+        ? (Number(currentProduct.branchAvailableQty) || 0)
+        : role === ROLES.WHOLESALE
+          ? Math.max(0, (Number(currentProduct.warehouseStock) || 0) * Math.max(1, Number(currentProduct.piecesPerUnit) || 1) + (Number(currentProduct.warehousePieces) || 0) - (Number(currentProduct.reservedPieces) || 0))
+          : (Number(currentProduct.stockQuantity) || 0);
       const maxOrder = currentProduct.maxOrder || 0;
       const maxQty = isWholesaleUser ? Math.min(maxOrder || stock, stock) : stock;
       
