@@ -669,9 +669,8 @@
           const regionBranches = userRegion
             ? retailBranches.filter(branch => Array.isArray(branch.regions) && branch.regions.includes(userRegion))
             : [];
-          const allowedIds = new Set(
-            regionBranches.length ? regionBranches.map(branch => branch.id) : retailBranches.map(branch => branch.id)
-          );
+          const scopedBranches = userRegion ? regionBranches : retailBranches;
+          const allowedIds = new Set(scopedBranches.map(branch => branch.id));
           let availablePieces = 0;
           inventorySnap.forEach(inventoryDoc => {
             const inventory = inventoryDoc.data();
