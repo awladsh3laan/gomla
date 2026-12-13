@@ -704,7 +704,7 @@ input, select, textarea {
 .sidebar-toggle {
   position: fixed;
   left: 20px;
-  bottom: 70px;
+  bottom: 120px;
   background: var(--navy);
   color: var(--white);
   width: 52px;
