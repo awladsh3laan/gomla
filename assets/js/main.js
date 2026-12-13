@@ -2495,13 +2495,13 @@ async function releaseExpiredOrders() {
     let count = 0;
     for (const orderDoc of snap.docs) {
       try {
-        await db.runTransaction(async transaction => {
+        const didRelease = await db.runTransaction(async transaction => {
           const freshOrderSnap = await transaction.get(orderDoc.ref);
-          if (!freshOrderSnap.exists) return;
+          if (!freshOrderSnap.exists) return false;
           const order = freshOrderSnap.data();
 
           // Only pending, still-reserved orders may release inventory.
-          if (order.status !== 'pending' || order.reserved !== true || order.released === true) return;
+          if (order.status !== 'pending' || order.reserved !== true || order.released === true) return false;
           if (!Array.isArray(order.items) || !order.items.length) {
             throw new Error('الطلب لا يحتوي على أصناف صالحة؛ يلزم مراجعته يدويًا');
           }
@@ -2568,8 +2568,9 @@ async function releaseExpiredOrders() {
             status: 'auto_cancelled',
             updatedAt: now
           });
+          return true;
         });
-        count++;
+        if (didRelease) count++;
       } catch (error) {
         console.warn('release fail', orderDoc.id, error);
       }
