@@ -2998,8 +2998,8 @@ async function processDeliveryOrderTransition(options) {
     }
 
     if (action === 'collect') {
-      const totalAmount = Number(orderData.grandTotal ?? orderData.total ?? 0);
-      const collectedAmount = Number(settings.collectedAmount);
+      const totalAmount = Math.round(Number(orderData.grandTotal ?? orderData.total ?? 0) * 100) / 100;
+      const collectedAmount = Math.round(Number(settings.collectedAmount) * 100) / 100;
 
       if (!Number.isFinite(totalAmount) || totalAmount < 0) {
         throw new Error('إجمالي الطلب غير صالح.');
