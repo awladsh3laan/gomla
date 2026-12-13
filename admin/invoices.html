@@ -862,6 +862,7 @@
 
     // ===== حفظ الفاتورة =====
     async function saveInvoice() {
+      if (typeof protectAdminPage !== 'function' || !protectAdminPage(['super', 'admin_plus', 'admin'])) return;
       const id = document.getElementById('editInvoiceId').value.trim();
       const customerId = document.getElementById('invoiceCustomer').value;
       const paymentMethod = document.getElementById('invoicePayment').value;
@@ -972,6 +973,7 @@
     }
 
     async function deleteInvoice(invoiceId) {
+      if (typeof protectAdminPage !== 'function' || !protectAdminPage(['super', 'admin_plus', 'admin'])) return;
       if (!confirm('⚠️ هل أنت متأكد من حذف هذه الفاتورة؟')) return;
       const invoiceRef = db.collection('invoices').doc(invoiceId);
       try {
