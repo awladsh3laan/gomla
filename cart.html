@@ -1004,7 +1004,7 @@
         const total = price * qty;
         const unit = item.unit || (isWholesale ? 'كرتونة' : 'قطعة');
         const maxOrder = item.maxOrder || null;
-        const stockLimit = item.stockQuantity || null;
+        const stockLimit = null; // Do not use stale product-level stock for branch retail sales.
         const isOffer = item.isOffer || false;
         const productName = item.productName || item.name || 'منتج';
         const productImage = item.imageUrl || '/gomla/assets/images/no-image.png';
@@ -1222,7 +1222,7 @@
       // الحد الأقصى
       const isWholesale = storeType === 'wholesale';
       const maxOrder = item.maxOrder || null;
-      const stockLimit = item.stockQuantity || null;
+      const stockLimit = null; // Checkout validates current branch stock in a Firestore transaction.
 
       let maxQty = maxOrder || stockLimit || 999;
       if (!isWholesale && stockLimit) {
