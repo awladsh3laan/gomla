@@ -861,89 +861,100 @@
     }
 
     // ===== حفظ الفاتورة =====
-    function saveInvoice() {
-      const id = document.getElementById('editInvoiceId').value;
+    async function saveInvoice() {
+      const id = document.getElementById('editInvoiceId').value.trim();
       const customerId = document.getElementById('invoiceCustomer').value;
       const paymentMethod = document.getElementById('invoicePayment').value;
-      const discount = parseFloat(document.getElementById('invoiceDiscount').value) || 0;
-      const paid = parseFloat(document.getElementById('invoicePaid').value) || 0;
+      const discount = Number(document.getElementById('invoiceDiscount').value) || 0;
+      const paid = Number(document.getElementById('invoicePaid').value) || 0;
 
-      if (!customerId) {
-        showToast('⚠️ يرجى اختيار عميل', 'warning');
-        return;
+      if (!customerId) return showToast('⚠️ يرجى اختيار عميل', 'warning');
+      if (!Number.isFinite(discount) || !Number.isFinite(paid) || discount < 0 || paid < 0) {
+        return showToast('⚠️ تحقق من قيم الخصم والمدفوع', 'warning');
       }
 
-      const rows = document.querySelectorAll('.item-row');
       const items = [];
       let subtotal = 0;
-
-      rows.forEach(row => {
-        const select = row.querySelector('.item-product');
-        const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
-        const price = parseFloat(row.querySelector('.item-price').value) || 0;
-
-        if (select.value && qty > 0 && price > 0) {
-          const product = allProducts.find(p => p.id === select.value);
-          items.push({
-            productId: select.value,
-            name: product ? product.name : 'منتج',
-            quantity: qty,
-            price: price,
-            total: qty * price
-          });
-          subtotal += qty * price;
+      document.querySelectorAll('.item-row').forEach(row => {
+        const productId = row.querySelector('.item-product').value;
+        const quantity = Number(row.querySelector('.item-qty').value);
+        const price = Number(row.querySelector('.item-price').value);
+        if (productId && Number.isFinite(quantity) && quantity > 0 && Number.isFinite(price) && price > 0) {
+          const product = allProducts.find(p => p.id === productId);
+          const lineTotal = quantity * price;
+          items.push({ productId, name: product ? product.name : 'منتج', quantity, price, total: lineTotal });
+          subtotal += lineTotal;
         }
       });
 
-      if (items.length === 0) {
-        showToast('⚠️ يرجى إضافة منتج واحد على الأقل', 'warning');
-        return;
-      }
-
-      const total = subtotal - discount;
-      const remaining = total - paid;
+      if (!items.length) return showToast('⚠️ يرجى إضافة منتج واحد على الأقل', 'warning');
+      if (discount > subtotal) return showToast('⚠️ الخصم لا يمكن أن يتجاوز قيمة المنتجات', 'warning');
+      const total = Number((subtotal - discount).toFixed(2));
+      if (paid > total) return showToast('⚠️ المبلغ المدفوع لا يمكن أن يتجاوز إجمالي الفاتورة', 'warning');
+      const remaining = Number((total - paid).toFixed(2));
       const customer = allCustomers.find(c => c.id === customerId);
-
+      const invoiceRef = id ? db.collection('invoices').doc(id) : db.collection('invoices').doc();
       const invoiceData = {
-        customerId: customerId,
+        customerId,
         customerName: customer ? customer.name : 'عميل',
         customerCode: customer ? customer.code : '',
-        items: items,
-        subtotal: subtotal,
-        discount: discount,
-        total: total,
-        paid: paid,
-        remaining: remaining,
-        paymentMethod: paymentMethod,
+        items, subtotal, discount, total, paid, remaining,
+        paymentMethod,
         status: remaining > 0 ? 'unpaid' : 'paid',
         date: new Date().toLocaleDateString('ar-EG'),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
-      const savePromise = id ?
-        db.collection('invoices').doc(id).update(invoiceData) :
-        db.collection('invoices').add({
-          ...invoiceData,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      try {
+        await db.runTransaction(async transaction => {
+          const invoiceSnap = id ? await transaction.get(invoiceRef) : null;
+          if (id && !invoiceSnap.exists) throw new Error('الفاتورة غير موجودة أو تم حذفها');
+
+          const oldInvoice = invoiceSnap ? invoiceSnap.data() : null;
+          const oldCustomerId = oldInvoice?.customerId || null;
+          const oldDebt = Math.max(0, Number(oldInvoice?.remaining) || 0);
+          const newDebt = Math.max(0, remaining);
+
+          const customerRefs = new Map();
+          [oldCustomerId, customerId].filter(Boolean).forEach(cid => {
+            customerRefs.set(cid, db.collection('customers').doc(cid));
+          });
+          const customerSnaps = new Map();
+          for (const [cid, ref] of customerRefs) {
+            customerSnaps.set(cid, await transaction.get(ref));
+          }
+
+          if (!customerSnaps.get(customerId)?.exists) throw new Error('العميل المحدد غير موجود');
+
+          if (id) {
+            transaction.update(invoiceRef, invoiceData);
+          } else {
+            transaction.set(invoiceRef, {
+              ...invoiceData,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }
+
+          for (const [cid, ref] of customerRefs) {
+            const current = Number(customerSnaps.get(cid).data().balance) || 0;
+            const delta = (cid === customerId ? newDebt : 0) - (cid === oldCustomerId ? oldDebt : 0);
+            if (delta !== 0) {
+              transaction.update(ref, {
+                balance: Number((current + delta).toFixed(2)),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
+            }
+          }
         });
 
-      savePromise
-        .then(() => {
-          if (customerId && remaining !== 0) {
-            const currentBalance = customer?.balance || 0;
-            const newBalance = currentBalance + remaining;
-            return db.collection('customers').doc(customerId).update({ balance: newBalance });
-          }
-        })
-        .then(() => {
-          showToast(id ? '✅ تم تحديث الفاتورة' : '✅ تم إنشاء الفاتورة', 'success');
-          closeInvoicePanel();
-          loadInvoices();
-        })
-        .catch(error => {
-          console.error('Error saving invoice:', error);
-          showToast('❌ حدث خطأ: ' + error.message, 'error');
-        });
+        showToast(id ? '✅ تم تحديث الفاتورة وتسوية فرق المديونية' : '✅ تم إنشاء الفاتورة', 'success');
+        closeInvoicePanel();
+        await loadInvoices();
+        await loadCustomers();
+      } catch (error) {
+        console.error('Error saving invoice:', error);
+        showToast('❌ لم يتم حفظ الفاتورة أو تعديل المديونية: ' + error.message, 'error');
+      }
     }
 
     // ===== عرض/طباعة/حذف الفاتورة =====
@@ -955,26 +966,35 @@
       viewInvoice(invoiceId);
     }
 
-    function deleteInvoice(invoiceId) {
+    async function deleteInvoice(invoiceId) {
       if (!confirm('⚠️ هل أنت متأكد من حذف هذه الفاتورة؟')) return;
+      const invoiceRef = db.collection('invoices').doc(invoiceId);
+      try {
+        await db.runTransaction(async transaction => {
+          const invoiceSnap = await transaction.get(invoiceRef);
+          if (!invoiceSnap.exists) throw new Error('الفاتورة غير موجودة');
+          const invoice = invoiceSnap.data();
+          const customerId = invoice.customerId;
+          const customerRef = customerId ? db.collection('customers').doc(customerId) : null;
+          const customerSnap = customerRef ? await transaction.get(customerRef) : null;
 
-      const invoice = allInvoices.find(i => i.id === invoiceId);
-      db.collection('invoices').doc(invoiceId).delete()
-        .then(() => {
-          if (invoice && invoice.customerId && invoice.remaining) {
-            return db.collection('customers').doc(invoice.customerId).update({
-              balance: firebase.firestore.FieldValue.increment(-invoice.remaining)
+          transaction.delete(invoiceRef);
+          if (customerRef && customerSnap?.exists) {
+            const current = Number(customerSnap.data().balance) || 0;
+            const debt = Math.max(0, Number(invoice.remaining) || 0);
+            if (debt) transaction.update(customerRef, {
+              balance: Number((current - debt).toFixed(2)),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
           }
-        })
-        .then(() => {
-          showToast('✅ تم حذف الفاتورة', 'success');
-          loadInvoices();
-        })
-        .catch(error => {
-          console.error('Error deleting invoice:', error);
-          showToast('❌ حدث خطأ: ' + error.message, 'error');
         });
+        showToast('✅ تم حذف الفاتورة وتسوية المديونية', 'success');
+        await loadInvoices();
+        await loadCustomers();
+      } catch (error) {
+        console.error('Error deleting invoice:', error);
+        showToast('❌ لم يتم حذف الفاتورة: ' + error.message, 'error');
+      }
     }
 
     // ===== تحميل محتوى السايدبار =====
@@ -1015,7 +1035,7 @@
     // ============================================
 
     document.addEventListener('DOMContentLoaded', function() {
-      if (!protectPage()) return;
+      if (typeof protectAdminPage !== 'function' || !protectAdminPage(['super', 'admin_plus', 'admin'])) return;
       loadAllData();
 
       // السايدبار
