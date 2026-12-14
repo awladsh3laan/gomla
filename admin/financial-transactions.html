@@ -2112,7 +2112,10 @@
             for (const invoiceRef of candidateInvoiceRefs) {
               const invoiceSnap = await transaction.get(invoiceRef);
               if (invoiceSnap.exists && invoiceSnap.data().customerId === freshReport.senderId) {
-                freshInvoices.push({ ref: invoiceRef, data: invoiceSnap.data() });
+                const invoiceData = invoiceSnap.data();
+                const orderRef = invoiceData.orderId ? db.collection('orders').doc(invoiceData.orderId) : null;
+                const orderSnap = orderRef ? await transaction.get(orderRef) : null;
+                freshInvoices.push({ ref: invoiceRef, data: invoiceData, orderRef, orderData: orderSnap && orderSnap.exists ? orderSnap.data() : null });
               }
             }
             freshInvoices.sort((a, b) => {
@@ -2133,7 +2136,7 @@
               const applied = Number(Math.min(allocationLeft, invoiceRemaining).toFixed(2));
               const nextPaid = Number((invoicePaid + applied).toFixed(2));
               const nextRemaining = Number(Math.max(0, invoiceRemaining - applied).toFixed(2));
-              invoiceUpdates.push({ ref: invoice.ref, paidAmount: nextPaid, remainingAmount: nextRemaining });
+              invoiceUpdates.push({ ref: invoice.ref, paidAmount: nextPaid, remainingAmount: nextRemaining, applied, orderRef: invoice.orderRef, orderData: invoice.orderData });
               allocationLeft = Number((allocationLeft - applied).toFixed(2));
             }
             allocatedInvoiceAmount = Number((freshAmount - allocationLeft).toFixed(2));
@@ -2189,6 +2192,17 @@
                 lastPaymentAt: serverNow,
                 updatedAt: serverNow
               });
+              if (invoice.orderRef && invoice.orderData) {
+                const orderPaid = Number((Number(invoice.orderData.paid || 0) + invoice.applied).toFixed(2));
+                const orderRemaining = Number(Math.max(0, (Number(invoice.orderData.total) || 0) - orderPaid).toFixed(2));
+                transaction.update(invoice.orderRef, {
+                  paid: orderPaid,
+                  remaining: orderRemaining,
+                  paymentStatus: orderRemaining <= 0.009 ? 'paid' : 'partial',
+                  paymentUpdatedAt: serverNow,
+                  updatedAt: serverNow
+                });
+              }
             });
 
             // كل سداد معتمد يسجل كإيراد في الصندوق داخل نفس المعاملة.
