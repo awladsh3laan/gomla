@@ -374,6 +374,21 @@
       .ph-stats { grid-template-columns: 1fr 1fr; gap: 6px; }
     }
   </style>
+  <style>
+
+/* v7.2 — Product management workspace */
+.ph-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.ph-filters{gap:9px;padding:13px;border-radius:16px}
+.ph-filters input,.ph-filters select{min-width:140px;max-width:100%;flex:1 1 150px}
+.pc-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.pc-card{border-radius:17px}
+.pc-actions{gap:7px;flex-wrap:wrap}
+.pc-action-btn{min-height:40px;border-radius:10px}
+@media(max-width:1050px){.ph-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.pc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.ph-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ph-stat-card{padding:11px 9px}.ph-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.ph-filters input,.ph-filters select{width:100%;min-width:0}.pc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pc-card{border-radius:14px}.pc-actions{display:grid;grid-template-columns:1fr 1fr}.pc-action-btn{min-width:0;width:100%;font-size:.75rem}.modal-content{width:min(100%,560px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:18px}.form-row{grid-template-columns:1fr}}
+@media(max-width:380px){.ph-filters{grid-template-columns:1fr}.pc-grid{grid-template-columns:1fr}.pc-actions{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
