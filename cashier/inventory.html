@@ -481,6 +481,21 @@
       .ci-picker-grid { grid-template-columns: 1fr; }
     }
   </style>
+  <style>
+
+/* v7.4 — Branch inventory workspace */
+.ci-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.ci-picker-card,.ci-transit-section,.ci-card{border-radius:16px}
+.ci-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.ci-filters{border-radius:15px;gap:9px}
+.ci-card{grid-template-columns:56px minmax(0,1fr) auto;gap:12px}
+.ci-card-actions{display:flex;gap:7px;flex-wrap:wrap}
+.ci-action-btn{min-height:40px;border-radius:10px}
+@media(max-width:992px){.ci-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ci-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.ci-picker-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ci-picker-card{padding:14px 11px;border-radius:14px}.ci-picker-title{font-size:1.1rem}.ci-stats{gap:8px}.ci-stat{padding:11px 8px}.ci-stat-num{font-size:1.05rem}.ci-filters{display:grid;grid-template-columns:1fr 1fr;padding:10px}.ci-search{grid-column:1/-1;min-width:0}.ci-filters select{min-width:0;width:100%}.ci-card{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:11px 10px;border-radius:14px}.ci-card-img{width:48px;height:48px}.ci-card-info{min-width:0}.ci-card-name{font-size:.85rem;white-space:normal}.ci-card-meta{gap:7px;font-size:.68rem}.ci-card-numbers{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ci-num-box{min-width:0;padding:7px 4px}.ci-num-val{font-size:.9rem}.ci-card-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ci-action-btn{width:100%;min-width:0}.ci-tabs{overflow-x:auto}.ci-transit-section{padding:13px;border-radius:15px}.ci-transit-card{border-radius:14px}.modal-content{width:100%;max-width:560px;max-height:calc(100dvh - 20px);overflow:auto;border-radius:18px}}
+@media(max-width:360px){.ci-picker-grid{grid-template-columns:1fr}.ci-filters{grid-template-columns:1fr}.ci-card-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}.ci-card-actions{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
