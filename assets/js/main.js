@@ -3043,15 +3043,18 @@ async function processDeliveryOrderTransition(options) {
         throw new Error('أدخل مبلغ التحصيل بصورة صحيحة.');
       }
 
-      if (collectedAmount > totalAmount) {
-        throw new Error('المبلغ المحصل أكبر من إجمالي الطلب.');
+      const previouslyPaid = Math.max(0, Number(orderData.paid) || 0);
+      const outstandingBeforeCollection = Math.max(0, totalAmount - previouslyPaid);
+      if (collectedAmount > outstandingBeforeCollection) {
+        throw new Error('المبلغ المحصل أكبر من المتبقي على الطلب بعد احتساب المدفوع سابقًا.');
       }
 
       if ((orderData.paymentMethod || 'cash') !== 'cash') {
         throw new Error('هذا الطلب ليس من طلبات الدفع عند الاستلام.');
       }
 
-      const shortfall = Math.max(0, totalAmount - collectedAmount);
+      const totalPaid = Number((previouslyPaid + collectedAmount).toFixed(2));
+      const shortfall = Number(Math.max(0, totalAmount - totalPaid).toFixed(2));
       const collectionNotes = String(settings.collectionNotes || '').trim();
 
       if (shortfall > 0 && !collectionNotes) {
@@ -3066,6 +3069,39 @@ async function processDeliveryOrderTransition(options) {
         throw new Error('تم تسجيل تحصيل هذا الطلب من قبل؛ لا يمكن تكراره.');
       }
 
+      // قراءة الفاتورة وحساب العميل قبل أول كتابة حتى تظل جميع الأرصدة متزامنة.
+      const invoiceRef = orderData.invoiceId
+        ? db.collection('invoices').doc(orderData.invoiceId)
+        : db.collection('invoices').doc();
+      const invoiceSnapshot = orderData.invoiceId ? await transaction.get(invoiceRef) : null;
+      if (invoiceSnapshot && invoiceSnapshot.exists && invoiceSnapshot.data().orderId !== orderId) {
+        throw new Error('الفاتورة المرتبطة بالطلب تخص طلبًا آخر.');
+      }
+      const invoiceData = invoiceSnapshot && invoiceSnapshot.exists ? invoiceSnapshot.data() : null;
+
+      const customerRef = orderData.customerId && orderData.balanceApplied === true
+        ? db.collection('customers').doc(orderData.customerId)
+        : null;
+      const customerSnapshot = customerRef ? await transaction.get(customerRef) : null;
+      if (customerRef && !customerSnapshot.exists) {
+        throw new Error('حساب العميل غير موجود؛ لم يتم تسجيل تحصيل المندوب.');
+      }
+      let traderBalanceLookupRef = null;
+      let traderBalanceLookupSnapshot = null;
+      const customerCode = String(customerSnapshot?.data()?.code || orderData.customerCode || '').trim();
+      if (customerRef && orderData.userRole === ROLES.WHOLESALE && customerCode) {
+        traderBalanceLookupRef = db.collection('trader_lookup').doc(customerCode);
+        traderBalanceLookupSnapshot = await transaction.get(traderBalanceLookupRef);
+      }
+      const currentCustomerBalance = customerSnapshot ? Number(customerSnapshot.data().balance || 0) : 0;
+      if (customerRef && (!Number.isFinite(currentCustomerBalance) || currentCustomerBalance + 0.009 < collectedAmount)) {
+        throw new Error('مديونية العميل أقل من المبلغ المحصل؛ راجع كشف الحساب قبل إتمام التسليم.');
+      }
+      const invoiceTotal = Number(invoiceData?.total ?? orderData.grandTotal ?? orderData.total ?? 0);
+      const invoicePreviouslyPaid = Math.max(0, Number(invoiceData?.paid ?? invoiceData?.paidAmount ?? previouslyPaid) || 0);
+      const invoicePaid = Number((invoicePreviouslyPaid + collectedAmount).toFixed(2));
+      const invoiceRemaining = Number(Math.max(0, invoiceTotal - invoicePaid).toFixed(2));
+
       stats.currentCashOnHand += collectedAmount;
       stats.totalCollected += collectedAmount;
       stats.totalDelivered += 1;
@@ -3075,16 +3111,58 @@ async function processDeliveryOrderTransition(options) {
         deliveryStatus: 'delivered',
         deliveredAt: now,
         status: 'delivered',
-        cashCollected: collectedAmount,
+        cashCollected: Number((Number(orderData.cashCollected || 0) + collectedAmount).toFixed(2)),
         cashCollectedAt: now,
-        paid: collectedAmount,
+        paid: totalPaid,
         remaining: shortfall,
         paymentStatus: shortfall > 0 ? 'partial' : 'paid',
+        invoiceGenerated: true,
+        invoiceId: invoiceRef.id,
         deliveryCollectionId: collectionRef.id,
         deliveryCollectionNotes: collectionNotes,
         deliveryCollectionShortfall: shortfall,
         updatedAt: now
       });
+
+      // تحديث الفاتورة المرتبطة بالطلب دون إنشاء فاتورة مكررة.
+      transaction.set(invoiceRef, {
+        id: invoiceRef.id,
+        orderId,
+        orderNumber: orderId.slice(-8).toUpperCase(),
+        customerId: orderData.customerId || null,
+        customerName: orderData.customerName || '',
+        customerPhone: orderData.customerPhone || '',
+        customerAddress: orderData.deliveryAddress || orderData.customerAddress || '',
+        branchId: orderData.branchId || '',
+        storeType: orderData.storeType || '',
+        items: orderData.items || [],
+        subtotal: orderData.subtotal || 0,
+        shippingCost: orderData.shippingCost || 0,
+        discount: invoiceData?.discount || 0,
+        total: invoiceTotal,
+        paidAmount: invoicePaid,
+        remainingAmount: invoiceRemaining,
+        paid: invoicePaid,
+        remaining: invoiceRemaining,
+        paymentMethod: orderData.paymentMethod || 'cash',
+        paymentStatus: invoiceRemaining <= 0.009 ? 'paid' : (invoicePaid > 0 ? 'partial' : 'unpaid'),
+        status: invoiceRemaining <= 0.009 ? 'paid' : 'unpaid',
+        source: orderData.source || 'website',
+        notes: orderData.notes || '',
+        date: orderData.orderDate || '',
+        createdAt: invoiceData?.createdAt || now,
+        createdBy: invoiceData?.createdBy || 'delivery',
+        updatedAt: now,
+        lastPaymentAt: now
+      }, { merge: true });
+
+      if (customerRef) {
+        const nextCustomerBalance = Number((currentCustomerBalance - collectedAmount).toFixed(2));
+        transaction.update(customerRef, { balance: nextCustomerBalance, updatedAt: now });
+        if (traderBalanceLookupRef && traderBalanceLookupSnapshot && traderBalanceLookupSnapshot.exists) {
+          transaction.update(traderBalanceLookupRef, { balance: nextCustomerBalance, updatedAt: now });
+        }
+      }
 
       transaction.set(collectionRef, {
         deliveryAgentId: agentId,
