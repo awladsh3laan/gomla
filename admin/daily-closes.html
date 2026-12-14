@@ -12,12 +12,15 @@
 @media(max-width:700px){.daily-wrap{margin:12px auto;padding-inline:10px}.stats{gap:8px}.stats>*{padding:12px}.daily-list{overflow-x:auto}.daily-list table{min-width:620px}}
 
   
+@media (max-width: 768px) {
 /* v7.4 — Daily close workspace */
 .hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
 .panel,.tools,.daily-list,.stats>*{border:1px solid rgba(26,42,74,.08);border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
 .tools{background:rgba(255,255,255,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 @media(max-width:700px){.hero{border-radius:16px}.panel,.tools{border-radius:14px}}
 
+  
+}
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-calculator"></i> التقفيل اليومي</h1><p>مطابقة الحركات المعتمدة في الصندوق حسب الفرع وتاريخ العمل، ثم إغلاق اليوم.</p></section><section class="panel"><div class="tools"><select id="closeBranch"><option value="WH">المخزن المركزي</option><option value="TNT">طلعت حرب</option><option value="RGB">الرجبي</option></select><button class="btn btn-outline" onclick="loadClose()">عرض اليوم</button><button class="btn btn-primary" id="closeDayBtn" onclick="closeBusinessDay()">إغلاق اليوم</button></div><div id="closeStatus" style="margin-top:12px">جاري التحميل...</div><div class="stats"><div class="stat"><small>إجمالي الإيرادات</small><strong id="closeIncome">0.00</strong></div><div class="stat"><small>إجمالي المصروفات والمرتجعات</small><strong id="closeExpense">0.00</strong></div><div class="stat"><small>صافي اليوم</small><strong id="closeNet">0.00</strong></div><div class="stat"><small>عدد الحركات</small><strong id="closeCount">0</strong></div></div></section><section class="panel"><h3>آخر عمليات التقفيل</h3><div id="closeHistory">جاري التحميل...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/daily-closes.html v1.0 — الإغلاق يحفظ snapshot لحركات الصندوق المعتمدة فقط ولا يعدل قيودها.
