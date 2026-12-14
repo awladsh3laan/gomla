@@ -753,6 +753,17 @@
       .av-modal-actions { padding: 14px 20px; flex-direction: column-reverse; }
     }
   </style>
+  <style>
+
+/* v7.7 — Available delivery orders */
+.av-header{border-radius:19px;padding:clamp(16px,2vw,22px)}
+.av-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.av-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.av-card{border-radius:16px;min-width:0}
+@media(max-width:900px){.av-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.av-header{padding:15px;border-radius:16px}.av-header-content{gap:10px;flex-wrap:wrap}.av-stats{gap:8px}.av-stat-card{padding:11px 9px}.av-grid{grid-template-columns:1fr;gap:9px}.av-card{border-radius:14px}.av-card-header,.av-card-body,.av-card-footer{padding:12px}.av-modal{width:100%;max-height:92dvh;overflow:auto;border-radius:18px 18px 12px 12px}}
+
+  </style>
 </head>
 <body>
 
