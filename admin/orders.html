@@ -4145,13 +4145,20 @@
         const planRef = db.collection('installment_plans').doc();
 
         await db.runTransaction(async t => {
+          const freshOrderSnap = await t.get(ref);
+          if (!freshOrderSnap.exists) throw new Error('الطلب غير موجود');
+          const freshOrder = freshOrderSnap.data();
+          if (freshOrder.installmentPlanId) throw new Error('تم إنشاء خطة أقساط لهذا الطلب بالفعل');
+          if (freshOrder.status === 'cancelled' || freshOrder.status === 'rejected') throw new Error('لا يمكن إنشاء خطة لطلب ملغي أو مرفوض');
+          const freshTotal = Number(freshOrder.total) || 0;
+          if (freshTotal <= 0 || Math.abs(freshTotal - total) > 0.009) throw new Error('تغير إجمالي الطلب؛ أعد تحميل الطلب قبل إنشاء الخطة');
           t.set(planRef, {
             id: planRef.id,
-            customerId: o.customerId || null,
-            customerName: o.customerName || '',
+            customerId: freshOrder.customerId || null,
+            customerName: freshOrder.customerName || '',
             orderId,
-            invoiceId: o.invoiceId || null,
-            totalAmount: total,
+            invoiceId: freshOrder.invoiceId || null,
+            totalAmount: freshTotal,
             days,
             installmentsCount: count,
             schedule,
@@ -4170,7 +4177,7 @@
             installmentPlanId: planRef.id,
             installmentSchedule: schedule,
             installmentPaidAmount: 0,
-            installmentRemaining: total,
+            installmentRemaining: freshTotal,
             paymentStatus: 'unpaid',
             updatedAt: now
           });
