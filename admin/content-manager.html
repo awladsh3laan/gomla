@@ -609,6 +609,21 @@
       .item-row .item-grid.two-col { grid-template-columns: 1fr; }
     }
   </style>
+  <style>
+
+/* v7.8 — Content manager */
+.cm-header{border-radius:19px}
+.cm-tabs-wrap{overflow-x:auto;border-radius:15px}
+.cm-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cm-list{display:flex;flex-direction:column;gap:10px}
+.cm-section-card{border-radius:16px;padding:14px;min-width:0}
+.cm-section-info{min-width:0;overflow-wrap:anywhere}
+.cm-actions{display:flex;gap:7px;flex-wrap:wrap}
+.cm-action-btn{min-height:40px;border-radius:10px}
+@media(max-width:900px){.cm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.cm-header{padding:15px;border-radius:16px}.cm-tabs-wrap{padding:7px}.cm-tabs-wrap>*{min-width:max-content}.cm-stats{gap:8px}.cm-stat-card{padding:11px}.cm-section-card{padding:12px;border-radius:14px}.cm-actions{display:grid;grid-template-columns:1fr 1fr}.cm-action-btn{width:100%;min-width:0}.form-row,.item-grid{grid-template-columns:1fr}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}}
+
+  </style>
 </head>
 <body>
 
