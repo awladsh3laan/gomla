@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الصندوق المالي - أولاد شعلان</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/gomla/assets/css/style.css">
+  <style>
+    .finance-wrap{max-width:1200px;margin:24px auto;padding:0 16px}
+    .finance-head{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;padding:22px;border-radius:16px;border-bottom:4px solid var(--gold);margin-bottom:18px}
+    .finance-head h1{margin:0 0 6px;font-size:1.45rem}.finance-head p{margin:0;opacity:.85}
+    .finance-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+    .stat{background:#fff;border:1px solid var(--gray-200);border-radius:12px;padding:16px;box-shadow:var(--shadow-sm)}
+    .stat small{display:block;color:var(--gray-500);margin-bottom:7px}.stat strong{font-size:1.35rem;color:var(--navy)}
+    .finance-tools{display:flex;gap:10px;flex-wrap:wrap;background:#fff;padding:14px;border-radius:12px;margin-bottom:14px}
+    .finance-tools input,.finance-tools select{min-width:150px;flex:1;padding:10px;border:1px solid var(--gray-300);border-radius:8px;font:inherit}
+    .ledger{background:#fff;border:1px solid var(--gray-200);border-radius:12px;overflow:hidden}
+    .ledger-row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1.2fr;gap:12px;padding:13px 15px;border-bottom:1px solid var(--gray-100);align-items:center;font-size:.88rem}
+    .ledger-row.header{background:var(--gray-50);font-weight:800;color:var(--navy)}
+    .amount.income{color:#15803d;font-weight:900}.amount.expense{color:#b91c1c;font-weight:900}
+    .status{display:inline-block;padding:4px 9px;border-radius:20px;background:#fef3c7;color:#92400e;font-size:.75rem;font-weight:800}
+    .status.approved{background:#dcfce7;color:#166534}.status.rejected{background:#fee2e2;color:#991b1b}
+    .empty{padding:35px;text-align:center;color:var(--gray-500)}
+    @media(max-width:700px){.ledger-row{grid-template-columns:1fr 1fr}.ledger-row.header{display:none}.ledger-row>div:before{content:attr(data-label);display:block;color:var(--gray-500);font-size:.72rem;margin-bottom:4px}}
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+  <main class="finance-wrap">
+    <section class="finance-head"><h1><i class="fas fa-cash-register"></i> الصندوق المالي</h1><p>سجل موحد لحركات الإيرادات والمصروفات والتحصيلات المسجلة بالنظام.</p></section>
+    <section class="finance-stats">
+      <div class="stat"><small>إجمالي الإيرادات المعتمدة</small><strong id="incomeTotal">0.00 ج.م</strong></div>
+      <div class="stat"><small>إجمالي المصروفات المعتمدة</small><strong id="expenseTotal">0.00 ج.م</strong></div>
+      <div class="stat"><small>صافي الحركة المسجلة</small><strong id="netTotal">0.00 ج.م</strong></div>
+      <div class="stat"><small>حركات بانتظار الاعتماد</small><strong id="pendingCount">0</strong></div>
+    </section>
+    <section class="finance-tools">
+      <input id="searchInput" placeholder="بحث بالوصف أو المرجع أو الفرع..." oninput="renderLedger()">
+      <select id="typeFilter" onchange="renderLedger()"><option value="">كل الحركات</option><option value="income">إيرادات</option><option value="expense">مصروفات</option></select>
+      <select id="statusFilter" onchange="renderLedger()"><option value="">كل الحالات</option><option value="approved">معتمد</option><option value="pending">معلق</option><option value="rejected">مرفوض</option></select>
+      <select id="branchFilter" onchange="renderLedger()"><option value="">كل الفروع</option><option value="WH">المخزن المركزي</option><option value="TNT">طلعت حرب</option><option value="RGB">الرجبي</option></select>
+      <button class="btn btn-outline" onclick="loadLedger()"><i class="fas fa-sync-alt"></i> تحديث</button>
+    </section>
+    <section class="ledger">
+      <div class="ledger-row header"><div>التاريخ</div><div>البيان</div><div>الفرع / المرجع</div><div>المبلغ</div><div>الحالة</div></div>
+      <div id="ledgerRows"><div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري تحميل حركات الصندوق...</div></div>
+    </section>
+  </main>
+  <div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script>
+  <script>
+    // admin/cashbox.html v1.0 — عرض دفتر الصندوق دون تغيير الأرصدة خارج حركاتها الأصلية.
+    let ledgerEntries = [];
+    let ledgerUnsubscribe = null;
+    const money = value => (Number(value) || 0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' ج.م';
+    const safe = value => String(value ?? '').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    function dateText(value){const d=value?.toDate?value.toDate():new Date(value||0);return Number.isNaN(d.getTime())?'—':d.toLocaleString('ar-EG');}
+    document.addEventListener('DOMContentLoaded',()=>{
+      const user=typeof getCurrentUser==='function'?getCurrentUser():null;
+      if(!user?.data||![ROLES.SUPER,ROLES.ADMIN_PLUS,ROLES.ADMIN].includes(user.data.role)){location.href='/gomla/admin/login.html';return;}
+      loadLedger();
+    });
+    async function loadLedger(){
+      try{
+        if(ledgerUnsubscribe) ledgerUnsubscribe();
+        ledgerUnsubscribe=db.collection('cashbox').orderBy('createdAt','desc').limit(500).onSnapshot(snapshot=>{
+          ledgerEntries=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+          updateSummary();renderLedger();
+        },error=>{console.error(error);document.getElementById('ledgerRows').innerHTML='<div class="empty">تعذر تحميل دفتر الصندوق. راجع اتصالك وصلاحيات Firebase.</div>';});
+      }catch(error){console.error(error);window.showToast?.('تعذر فتح الصندوق','error');}
+    }
+    function updateSummary(){
+      let income=0,expense=0,pending=0;
+      ledgerEntries.forEach(row=>{if(row.status==='pending')pending++;if(row.status!=='approved')return;const amount=Number(row.amount)||0;if(row.type==='income')income+=amount;else if(row.type==='expense')expense+=amount;});
+      document.getElementById('incomeTotal').textContent=money(income);
+      document.getElementById('expenseTotal').textContent=money(expense);
+      document.getElementById('netTotal').textContent=money(income-expense);
+      document.getElementById('pendingCount').textContent=pending;
+    }
+    function renderLedger(){
+      const query=(document.getElementById('searchInput').value||'').trim().toLowerCase();
+      const type=document.getElementById('typeFilter').value,status=document.getElementById('statusFilter').value,branch=document.getElementById('branchFilter').value;
+      const rows=ledgerEntries.filter(row=>{
+        if(type&&row.type!==type)return false;if(status&&row.status!==status)return false;if(branch&&row.branchId!==branch)return false;
+        const hay=[row.description,row.relatedId,row.branchId,row.category,row.createdByName].join(' ').toLowerCase();return !query||hay.includes(query);
+      });
+      const host=document.getElementById('ledgerRows');
+      if(!rows.length){host.innerHTML='<div class="empty"><i class="fas fa-receipt"></i><p>لا توجد حركات مطابقة.</p></div>';return;}
+      host.innerHTML=rows.map(row=>{
+        const status=row.status||'pending',type=row.type==='income'?'income':'expense';
+        const branchName=({WH:'المخزن المركزي',TNT:'طلعت حرب',RGB:'الرجبي'})[row.branchId]||row.branchId||'—';
+        const statusName=({approved:'معتمد',pending:'بانتظار الاعتماد',rejected:'مرفوض'})[status]||status;
+        return '<div class="ledger-row"><div data-label="التاريخ">'+dateText(row.createdAt)+'</div><div data-label="البيان">'+safe(row.description||row.category||'حركة مالية')+'</div><div data-label="الفرع / المرجع">'+safe(branchName)+'<br><small>'+safe(row.relatedId||'—')+'</small></div><div data-label="المبلغ" class="amount '+type+'">'+(type==='income'?'+':'−')+money(row.amount)+'</div><div data-label="الحالة"><span class="status '+safe(status)+'">'+statusName+'</span></div></div>';
+      }).join('');
+    }
+    window.renderLedger=renderLedger;window.loadLedger=loadLedger;
+    window.addEventListener('beforeunload',()=>{if(ledgerUnsubscribe)ledgerUnsubscribe();});
+  </script>
+</body>
+</html>
