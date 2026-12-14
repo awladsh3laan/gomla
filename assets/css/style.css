@@ -1,6 +1,6 @@
 /* ============================================================
 🎨 style.css - الستايل الموحد للمشروع
-الإصدار: 7.0
+الإصدار: 7.1
 آخر تحديث: 2026-12-14
 ============================================================ */
 @media (max-width: 768px) and (pointer: coarse) {
@@ -5078,7 +5078,7 @@ body, html {
 
 
 /* ============================================================
-   أولاد شعلان — Unified Responsive Design Layer v7.0
+   أولاد شعلان — Unified Responsive Design Layer v7.1
    2026-12-14
    طبقة تحسين تدريجية فوق الأنماط القديمة دون تغيير الهوية أو الوظائف.
    ============================================================ */
@@ -5576,4 +5576,287 @@ a {
   }
 }
 
-/* نهاية Unified Responsive Design Layer v7.0 */
+/* نهاية Unified Responsive Design Layer v7.1 */
+
+
+/* ============================================================
+   📱 Mobile App Experience — v7.1
+   2026-12-14
+   طبقة موبايل مدمجة: تستهدف الشاشات الصغيرة فقط ولا تغيّر تخطيط الكمبيوتر.
+   تم ضبط المقاسات مع الحفاظ على مساحة لمس عملية وإمكانية الوصول.
+   ============================================================ */
+@media (max-width: 768px) {
+  :root {
+    --ui-page-gutter: 10px;
+    --ui-control-height: 40px;
+    --mobile-top-bar-height: 50px;
+    --mobile-top-tabs-height: 42px;
+    --mobile-bottom-tabs-height: 58px;
+  }
+
+  html {
+    scroll-padding-top: 104px;
+  }
+
+  body {
+    line-height: 1.58;
+  }
+
+  .container {
+    padding-inline: 10px;
+  }
+
+  .page-content,
+  .home-page,
+  .dashboard-page,
+  .profile-page {
+    padding-top: 12px;
+    padding-bottom: 22px;
+  }
+
+  /* تقليل المساحات الرأسية حتى يظهر محتوى أكثر دون ضغط النصوص. */
+  :where(.page-header, .admin-header, .dashboard-header, .section-header) {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  :where(.page-title, .admin-header h1, .dashboard-header h1, .section-title) {
+    font-size: clamp(1.08rem, 4.5vw, 1.35rem);
+    line-height: 1.35;
+  }
+
+  :where(.card, .custom-card, .db-section, .customer-stat-card,
+         .product-card, .order-card, .invoice-card, .contact-card) {
+    border-radius: 14px;
+  }
+
+  :where(.card, .db-section, .order-card, .invoice-card) {
+    padding: 12px;
+  }
+
+  /* أزرار أصغر بصريًا، مع مساحة لمس لا تقل عن 38px. */
+  :where(.btn, button.btn, a.btn) {
+    min-height: 40px;
+    padding: 7px 12px;
+    gap: 6px;
+    border-radius: 11px;
+    font-size: .84rem;
+    line-height: 1.25;
+    box-shadow: 0 2px 8px rgba(15, 26, 46, .08);
+  }
+
+  :where(.btn-sm, .btn.btn-sm, a.btn-sm) {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: .78rem;
+    border-radius: 10px;
+  }
+
+  :where(.btn-icon, .top-bar-btn, .sidebar-close, .mobile-tab-btn) {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  :where(.btn-icon) {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* مظهر زجاجي هادئ للأزرار الثانوية دون إضعاف تباين الأزرار الأساسية. */
+  :where(.btn-outline, .btn-light, .btn-secondary, .top-bar-btn,
+         .mobile-tab-btn:not(.active), .mobile-bottom-tab) {
+    background: rgba(255, 255, 255, .58);
+    border: 1px solid rgba(26, 42, 74, .13);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+  }
+
+  /* صور المنتجات والعناصر المصورة: مساحة أصغر ونسبة موحدة. */
+  :where(.product-card img, .product-card .product-image,
+         .product-card .product-img, .product-card .product-card-image,
+         .product-card .product-image-wrapper) {
+    max-height: 132px;
+  }
+
+  :where(.product-card img, .product-card .product-image,
+         .product-card .product-img, .product-card .product-card-image) {
+    object-fit: contain;
+  }
+
+  :where(.product-card .product-image-wrapper) {
+    min-height: 104px;
+    height: 132px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  :where(.product-card .product-info, .product-card .card-body,
+         .product-card .product-details) {
+    padding: 9px 9px 11px;
+  }
+
+  :where(.product-card h3, .product-card .product-name,
+         .product-card .card-title) {
+    font-size: .86rem;
+    line-height: 1.4;
+  }
+
+  :where(.product-card .price, .product-card .product-price) {
+    font-size: .92rem;
+  }
+
+  :where(.product-card .btn, .product-card button, .product-card a.btn) {
+    min-height: 36px;
+    padding: 6px 9px;
+    font-size: .76rem;
+  }
+
+  /* لوحات الإحصاء والبطاقات: معلومات أكثر في مساحة أقل. */
+  :where(.db-stats, .customer-stats-grid, .stats-grid) {
+    gap: 8px;
+  }
+
+  :where(.db-stat, .customer-stat-card) {
+    padding: 10px 9px;
+  }
+
+  :where(.db-stat-label, .customer-stat-card .stat-label) {
+    font-size: .72rem;
+  }
+
+  :where(.db-stat-num, .customer-stat-card .stat-number) {
+    font-size: clamp(1rem, 4vw, 1.22rem);
+  }
+
+  /* النماذج: ارتفاع مريح مع منع تكبير iOS التلقائي. */
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+         select, textarea) {
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+
+  :where(.form-group, .filter-group) {
+    margin-bottom: 10px;
+  }
+
+  :where(label, .form-label) {
+    font-size: .84rem;
+    margin-bottom: 5px;
+  }
+
+  /* الجداول تظل قابلة للتمرير داخل حاويتها فقط، لا على مستوى الصفحة. */
+  :where(.table-responsive, .table-container, .table-wrapper) {
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+    scrollbar-width: thin;
+  }
+
+  :where(table) {
+    font-size: .78rem;
+  }
+
+  :where(th, td) {
+    padding: 8px 9px;
+    white-space: nowrap;
+  }
+
+  /* الهيدر وشريط التطبيق: أقل ارتفاعًا وأكثر اتزانًا. */
+  .mobile-top-bar-content {
+    padding-inline: 10px;
+  }
+
+  .mobile-logo {
+    gap: 6px;
+    font-size: .9rem;
+  }
+
+  .mobile-logo img {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .top-bar-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mobile-tab-btn {
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: .78rem;
+  }
+
+  .mobile-bottom-tab {
+    min-height: 52px;
+    gap: 3px;
+    font-size: .7rem;
+  }
+
+  .mobile-bottom-tab i {
+    font-size: .98rem;
+  }
+
+  /* النوافذ المنبثقة تتلاءم مع ارتفاع الهاتف ومناطق الأمان. */
+  :where(.modal, .modal-content, .search-modal) {
+    max-width: calc(100vw - 20px);
+    border-radius: 14px;
+  }
+
+  :where(.modal-body, .modal-content) {
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* إيقاف تأثيرات التحويم الثقيلة على الشاشات اللمسية. */
+  :where(.btn, .btn-icon, .product-card, .custom-card):hover {
+    transform: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .container {
+    padding-inline: 8px;
+  }
+
+  .page-content,
+  .home-page,
+  .dashboard-page,
+  .profile-page {
+    padding-top: 10px;
+    padding-bottom: 18px;
+  }
+
+  :where(.btn, button.btn, a.btn) {
+    padding-inline: 10px;
+    font-size: .81rem;
+  }
+
+  :where(.product-card img, .product-card .product-image,
+         .product-card .product-img, .product-card .product-card-image) {
+    max-height: 116px;
+  }
+
+  :where(.product-card .product-image-wrapper) {
+    height: 116px;
+    min-height: 96px;
+  }
+
+  :where(.card, .db-section, .order-card, .invoice-card) {
+    padding: 10px;
+  }
+}
+
+/* تفضيل الحركة المخففة يظل محترمًا على الهاتف والكمبيوتر. */
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  :where(.btn, .btn-icon, .product-card, .custom-card, .mobile-bottom-tab) {
+    transition: none !important;
+  }
+}
