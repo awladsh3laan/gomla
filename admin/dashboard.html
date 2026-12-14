@@ -349,6 +349,17 @@
 @media(max-width:768px){.db-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.db-stat{padding:12px 9px;border-radius:15px}.db-grid-2{grid-template-columns:minmax(0,1fr);gap:12px}.qa-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.db-section{margin-bottom:13px}.db-section-header{padding:12px 13px}.db-section-body{padding:12px}}
 @media(max-width:360px){.qa-grid{grid-template-columns:1fr}.db-stat-num{font-size:1.15rem}}
 
+  
+/* v7.3 — Admin workspace visual hierarchy */
+.db-welcome{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 16px 38px rgba(15,26,46,.16)}
+.db-stat{border:1px solid rgba(26,42,74,.07);background:linear-gradient(145deg,#fff,#fbfcfe);box-shadow:0 8px 22px rgba(15,26,46,.05);transition:transform .2s ease,box-shadow .2s ease}
+.db-stat:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(15,26,46,.09)}
+.db-section{border:1px solid rgba(26,42,74,.07);box-shadow:0 8px 24px rgba(15,26,46,.045)}
+.qa-card{border:1px solid rgba(26,42,74,.08);border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 7px 18px rgba(15,26,46,.045);transition:transform .2s ease,border-color .2s ease}
+.qa-card:hover{transform:translateY(-3px);border-color:rgba(201,168,76,.5)}
+.db-list-item{border-radius:12px}
+@media(max-width:768px){.db-welcome{border-radius:17px}.db-section{border-radius:15px}.qa-card{border-radius:14px;min-height:112px}}
+
   </style>
 </head>
 <body>
