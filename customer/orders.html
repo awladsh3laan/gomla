@@ -456,6 +456,23 @@
       .status-tab .tab-count { display: inline-block; }
     }
   </style>
+  <style>
+
+/* v7.6 — Customer orders */
+.orders-header{border-radius:20px}
+.quick-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.status-tabs-wrapper{overflow-x:auto;border-radius:15px}
+.status-tabs{display:flex;gap:7px;width:max-content;max-width:100%}
+.status-tab{flex:0 0 auto;min-height:42px;border-radius:11px}
+.orders-list{display:flex;flex-direction:column;gap:10px}
+.order-card{border-radius:16px;padding:14px;min-width:0}
+.order-card-header{gap:9px;flex-wrap:wrap}
+.order-card-body{min-width:0}
+.order-card-footer{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.quick-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.orders-header{padding:15px;border-radius:16px}.orders-header-content{gap:10px;flex-wrap:wrap}.quick-stats{gap:8px}.quick-stat-card{padding:11px 9px}.status-tabs-wrapper{padding:7px}.order-card{padding:12px;border-radius:14px}.order-card-header{align-items:flex-start}.order-card-footer{display:grid;grid-template-columns:1fr 1fr}.order-card-footer .btn{width:100%;min-width:0}.order-modal-header{padding:13px}.modal-content{width:min(100%,560px);max-height:calc(100dvh - 20px);overflow:auto;border-radius:18px}}
+
+  </style>
 </head>
 <body>
 
