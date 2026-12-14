@@ -544,6 +544,19 @@
       .do-info-row { font-size: 0.74rem; }
     }
   </style>
+  <style>
+
+/* v7.3 — Delivery orders responsive */
+.do-header{border-radius:19px}
+.do-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.do-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.do-card{border-radius:16px;padding:14px}
+.do-tabs-wrap{border-radius:15px}
+@media(max-width:1000px){.do-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){.do-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.do-grid{grid-template-columns:1fr;gap:9px}.do-card{padding:12px;border-radius:15px}.do-tabs-wrap{overflow-x:auto}.do-tabs-wrap>*{min-width:max-content}.do-card-footer{gap:7px;flex-wrap:wrap}.do-actions-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.do-actions-mini button,.do-actions-mini a{min-height:42px;min-width:0}}
+@media(max-width:360px){.do-stats{gap:6px}.do-actions-mini{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
