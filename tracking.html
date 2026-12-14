@@ -897,6 +897,17 @@
       .order-main-header .order-num { font-size: 0.9rem; }
     }
   </style>
+  <style>
+
+/* v7.7 — Order tracking */
+.tracking-header{border-radius:20px;padding:clamp(16px,2.5vw,26px)}
+.order-main-card,.timeline-section,.info-section,.items-section,.summary-section{border-radius:17px;overflow:hidden}
+.info-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.timeline-content{min-width:0;overflow-wrap:anywhere}
+@media(max-width:768px){.tracking-header{padding:15px;border-radius:16px}.tracking-header-content{gap:10px;flex-wrap:wrap}.order-main-card,.timeline-section,.info-section,.items-section,.summary-section{border-radius:14px;margin-bottom:11px}.order-main-header{padding:13px}.timeline-section-header,.info-section-header{padding:12px}.info-section-body,.items-section-body{padding:12px}.info-grid{grid-template-columns:1fr 1fr;gap:8px}.order-status-big{font-size:1rem}.progress-bar-wrap{padding:10px}.summary-section{padding:13px}}
+@media(max-width:360px){.info-grid{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
