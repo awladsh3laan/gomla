@@ -4442,7 +4442,17 @@
                 body { padding: 0; }
                 @page { margin: 15mm; }
               }
-            </style>
+            
+/* v7.3 — Admin order workbench */
+.or-header{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 15px 34px rgba(15,26,46,.15)}
+.or-stats .or-stat,.or-card{border:1px solid rgba(26,42,74,.07);box-shadow:0 8px 22px rgba(15,26,46,.05)}
+.or-card{border-radius:17px;transition:box-shadow .2s ease,border-color .2s ease}
+.or-card:hover{border-color:rgba(201,168,76,.4);box-shadow:0 14px 30px rgba(15,26,46,.09)}
+.or-filters{border:1px solid rgba(26,42,74,.07);border-radius:16px;background:rgba(255,255,255,.9);box-shadow:0 7px 20px rgba(15,26,46,.04)}
+.modal-content{border:1px solid rgba(255,255,255,.16);border-radius:19px;box-shadow:0 22px 60px rgba(15,26,46,.24)}
+@media(max-width:768px){.or-header{border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.12)}.or-card{border-radius:14px}.modal-content{max-height:calc(100dvh - 16px);overflow:auto;border-radius:17px}}
+
+  </style>
           </head>
           <body onload="window.print()">${html}</body>
           </html>
