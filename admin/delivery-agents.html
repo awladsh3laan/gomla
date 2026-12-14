@@ -874,6 +874,20 @@
       .agent-action-btn { font-size: 0.68rem; padding: 8px 4px; }
     }
   </style>
+  <style>
+
+/* v7.8 — Delivery agent administration */
+.da-header{border-radius:19px}
+.da-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.da-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.agent-card{border-radius:16px;min-width:0}
+.agent-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.agent-actions{display:flex;gap:7px;flex-wrap:wrap}
+.agent-action-btn{min-height:40px;border-radius:10px}
+@media(max-width:1050px){.da-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.da-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.da-header{padding:15px;border-radius:16px}.da-stats{gap:8px}.da-stat-card{padding:11px}.da-grid{grid-template-columns:1fr;gap:9px}.agent-card{padding:13px;border-radius:14px}.agent-header{gap:9px;flex-wrap:wrap}.agent-actions{display:grid;grid-template-columns:1fr 1fr}.agent-action-btn{width:100%;min-width:0}.da-form-row{grid-template-columns:1fr}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}}
+
+  </style>
 </head>
 <body>
 
