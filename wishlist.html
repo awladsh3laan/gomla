@@ -933,7 +933,7 @@
       const role = user.data.role;
       if (role !== ROLES.RETAIL && role !== ROLES.WHOLESALE) {
         if ([ROLES.SUPER, ROLES.ADMIN_PLUS, ROLES.ADMIN].includes(role)) {
-          window.location.href = '/gomla/admin/home.html';
+          window.location.href = '/gomla/admin/dashboard.html';
         } else if (role === ROLES.CASHIER) {
           window.location.href = '/gomla/cashier/home.html';
         } else {
