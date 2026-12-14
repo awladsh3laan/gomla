@@ -328,6 +328,19 @@
       }
     }
   </style>
+  <style>
+
+/* v7.5 — Offers catalog */
+.offers-hero{border-radius:22px;padding:clamp(18px,3vw,34px)}
+.offers-hero-content{gap:14px}
+.products-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.offer-card{min-width:0;border-radius:17px;overflow:hidden}
+.filter-bar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;border-radius:15px;padding:12px}
+@media(max-width:1050px){.products-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){.offers-hero{padding:18px 13px;border-radius:17px}.offers-hero-content{flex-direction:column;text-align:center}.products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.filter-bar{display:grid;grid-template-columns:1fr 1fr;padding:10px}.filter-bar input,.filter-bar select{min-width:0;width:100%}.search-wrapper{width:100%}}
+@media(max-width:360px){.products-grid{gap:7px}.filter-bar{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
