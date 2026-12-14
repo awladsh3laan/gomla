@@ -630,6 +630,19 @@
       .info-display-row .info-value { justify-content: center; }
     }
   </style>
+  <style>
+
+/* v7.8 — Code generation */
+.page-header{border-radius:19px;padding:clamp(16px,2.5vw,24px)}
+.role-card{border-radius:16px;min-width:0}
+.role-card-header,.role-card-body{padding:14px}
+.form-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.action-btn{min-height:44px;border-radius:11px}
+.info-display-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.result-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:768px){.page-header{padding:15px;border-radius:16px}.role-card{border-radius:14px}.role-card-header,.role-card-body{padding:12px}.form-row{grid-template-columns:1fr;gap:0}.info-display-grid{grid-template-columns:1fr}.result-actions{display:grid;grid-template-columns:1fr}.result-actions .btn{width:100%}}
+
+  </style>
 </head>
 <body>
 
