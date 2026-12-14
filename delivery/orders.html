@@ -556,6 +556,15 @@
 @media(max-width:768px){.do-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.do-grid{grid-template-columns:1fr;gap:9px}.do-card{padding:12px;border-radius:15px}.do-tabs-wrap{overflow-x:auto}.do-tabs-wrap>*{min-width:max-content}.do-card-footer{gap:7px;flex-wrap:wrap}.do-actions-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.do-actions-mini button,.do-actions-mini a{min-height:42px;min-width:0}}
 @media(max-width:360px){.do-stats{gap:6px}.do-actions-mini{grid-template-columns:1fr}}
 
+  
+/* v7.4 — Delivery order cards and touch actions */
+.do-header{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.14)}
+.do-tabs-wrap,.do-toolbar{border:1px solid rgba(26,42,74,.07);background:rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(15,26,46,.04);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.do-card{border:1px solid rgba(26,42,74,.08);box-shadow:0 8px 22px rgba(15,26,46,.05);transition:transform .18s ease,box-shadow .18s ease}
+.do-card:hover{transform:translateY(-2px);box-shadow:0 13px 28px rgba(15,26,46,.09)}
+.do-mini-btn{border-radius:11px}
+@media(max-width:768px){.do-header{box-shadow:0 8px 22px rgba(15,26,46,.12)}.do-card{border-radius:14px}.do-mini-btn{min-height:42px}}
+
   </style>
 </head>
 <body>
