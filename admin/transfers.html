@@ -440,6 +440,23 @@
       .tr-route-meta { margin-right: 0; margin-top: 4px; }
     }
   </style>
+  <style>
+
+/* v7.11 — Transfer management */
+.tr-header{border-radius:19px}
+.tr-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tr-filters{border-radius:15px;gap:9px;flex-wrap:wrap}
+.tr-list{display:flex;flex-direction:column;gap:10px}
+.tr-card{border-radius:16px;padding:14px;min-width:0}
+.tr-card-head{gap:8px;flex-wrap:wrap}
+.tr-card-info{min-width:0;overflow-wrap:anywhere}
+.tr-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tr-action-btn{min-height:40px;border-radius:10px}
+@media(max-width:1000px){.tr-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){.tr-header{padding:15px;border-radius:16px}.tr-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tr-stat{padding:11px}.tr-filters{display:grid;grid-template-columns:1fr 1fr;padding:10px}.tr-filters input,.tr-filters select{width:100%;min-width:0}.tr-card{padding:12px;border-radius:14px}.tr-card-head{align-items:flex-start}.tr-card-route{flex-wrap:wrap}.tr-card-actions{display:grid;grid-template-columns:1fr 1fr}.tr-action-btn{width:100%;min-width:0}.picker-list{max-height:55dvh;overflow:auto}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}}
+@media(max-width:360px){.tr-filters,.tr-card-actions{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
