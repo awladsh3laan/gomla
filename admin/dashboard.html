@@ -337,6 +337,19 @@
       .db-stat-num { font-size: 0.95rem; }
     }
   </style>
+  <style>
+
+/* v7.2 — Admin dashboard layout */
+.db-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.db-stat{border-radius:18px;padding:17px 13px}
+.db-grid-2{gap:16px}
+.qa-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.db-section{border-radius:18px;overflow:hidden}
+@media(max-width:1100px){.db-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){.db-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.db-stat{padding:12px 9px;border-radius:15px}.db-grid-2{grid-template-columns:minmax(0,1fr);gap:12px}.qa-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.db-section{margin-bottom:13px}.db-section-header{padding:12px 13px}.db-section-body{padding:12px}}
+@media(max-width:360px){.qa-grid{grid-template-columns:1fr}.db-stat-num{font-size:1.15rem}}
+
+  </style>
 </head>
 <body>
 
