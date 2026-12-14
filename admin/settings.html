@@ -11,6 +11,7 @@
 @media(max-width:768px){.settings-wrap{margin:12px auto;padding-inline:10px}.grid{grid-template-columns:1fr;gap:9px}.grid>*{padding:14px}}
 
   
+@media (max-width: 768px) {
 /* v7.4 — Admin settings hub */
 .hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
 .tile,.notice{border:1px solid rgba(26,42,74,.08);border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
@@ -18,6 +19,8 @@
 .tile:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(15,26,46,.09)}
 @media(max-width:700px){.hero{border-radius:16px}.tile{border-radius:14px;padding:14px}}
 
+  
+}
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-cog"></i> إعدادات النظام</h1><p>مركز الوصول إلى إعدادات وتشغيل النظام.</p></section><div class="notice"><strong>تنبيه هندسي:</strong> الدستور v18.3 لا يحدد حتى الآن مخططًا موحدًا لمستندات إعدادات النظام. لذلك هذه الصفحة لا تنشئ Collection أو تغيّر إعدادات تشغيلية غير موثقة؛ وتوفر الوصول الآمن إلى صفحات الإعدادات المعروفة فقط.</div><section class="grid"><a class="tile" href="/gomla/admin/shipping-rates.html"><i class="fas fa-truck"></i><h3>أسعار الشحن</h3><p>إدارة تكلفة الشحن وحد الإعفاء حسب المنطقة.</p></a><a class="tile" href="/gomla/admin/privacy-manager.html"><i class="fas fa-shield-alt"></i><h3>إدارة الخصوصية</h3><p>إعدادات صفحات وسياسة الخصوصية.</p></a><a class="tile" href="/gomla/admin/backup.html"><i class="fas fa-database"></i><h3>النسخ الاحتياطي</h3><p>تصدير نسخة من بيانات Firestore.</p></a><a class="tile" href="/gomla/admin/bootstrap.html"><i class="fas fa-tools"></i><h3>تهيئة النظام</h3><p>مراجعة Seeds وعمليات Bootstrap.</p></a><a class="tile" href="/gomla/admin/dashboard.html"><i class="fas fa-chart-line"></i><h3>لوحة التحكم</h3><p>العودة إلى لوحة السوبر أدمن.</p></a></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/settings.html v1.0 — مركز إعدادات آمن، دون افتراض Schema غير موثق.
