@@ -1,8 +1,9 @@
 // ============================================================
-// 🧠 main.js — v8.10 (كامل ومنظم)
+// 🧠 main.js — v8.11 (كامل ومنظم)
 // 📌 الملف الموحد للدوال الأساسية
-// الإصدار: 8.10
+// الإصدار: 8.11
 // آخر تحديث: 2026-12-14
+// UI: mobile brand header aligned with desktop; PWA manifest + safe service-worker registration.
 // Phase 2: transaction-safe 3-hour reservation release; retail cart no longer trusts global stockQuantity.
 // Phase 3: atomic, idempotent delivery transitions and collection ledger.
 // Phase 3.1: delivery collection synchronizes order, invoice and customer debt atomically.
@@ -3728,3 +3729,100 @@ window.searchCustomersForAutocomplete = searchCustomersForAutocomplete;
   document.head.appendChild(style);
 })();
 
+
+
+// ============================================================
+// 📱 v8.11 — PWA Bootstrap (GitHub Pages: /gomla/)
+// يجهز التثبيت كتطبيق ويخزن غلافًا ثابتًا فقط.
+// لا يفعل مزامنة الطلبات دون اتصال ولا يخزن بيانات Firebase.
+// ============================================================
+(function setupGomlaPWA() {
+  const manifestPath = '/gomla/manifest.webmanifest';
+
+  if (!document.querySelector('link[rel="manifest"]')) {
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = manifestPath;
+    document.head.appendChild(manifestLink);
+  }
+
+  let installPromptEvent = null;
+  let installButton = null;
+
+  function removeInstallButton() {
+    if (installButton && installButton.isConnected) {
+      installButton.remove();
+    }
+    installButton = null;
+  }
+
+  function renderInstallButton() {
+    if (!installPromptEvent || window.matchMedia('(display-mode: standalone)').matches) {
+      return;
+    }
+
+    const host = document.querySelector('.mobile-top-bar-right') ||
+      document.querySelector('.smart-header .header-right');
+    if (!host || host.querySelector('[data-pwa-install]')) return;
+
+    installButton = document.createElement('button');
+    installButton.type = 'button';
+    installButton.className = document.querySelector('.mobile-top-bar-right')
+      ? 'top-bar-btn'
+      : 'btn btn-sm btn-outline';
+    installButton.dataset.pwaInstall = 'true';
+    installButton.title = 'تثبيت التطبيق';
+    installButton.setAttribute('aria-label', 'تثبيت تطبيق أولاد شعلان');
+    installButton.innerHTML = '<i class="fas fa-download" aria-hidden="true"></i>';
+    installButton.addEventListener('click', async () => {
+      if (!installPromptEvent) return;
+      const promptEvent = installPromptEvent;
+      installPromptEvent = null;
+      removeInstallButton();
+
+      try {
+        await promptEvent.prompt();
+        await promptEvent.userChoice;
+      } catch (error) {
+        console.warn('PWA install prompt:', error);
+      }
+    });
+    host.appendChild(installButton);
+  }
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPromptEvent = event;
+    renderInstallButton();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installPromptEvent = null;
+    removeInstallButton();
+  });
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+
+    navigator.serviceWorker.register('/gomla/sw.js', { scope: '/gomla/' })
+      .then((registration) => {
+        console.info('Gomla PWA service worker ready:', registration.scope);
+      })
+      .catch((error) => {
+        console.warn('Gomla PWA service worker registration failed:', error);
+      });
+  }
+
+  if (document.readyState === 'complete') {
+    registerServiceWorker();
+  } else {
+    window.addEventListener('load', registerServiceWorker, { once: true });
+  }
+
+  // beforeinstallprompt قد يصل بعد إنشاء شريط الهاتف؛ نعيد المحاولة عند جاهزية DOM.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderInstallButton, { once: true });
+  } else {
+    renderInstallButton();
+  }
+})();
