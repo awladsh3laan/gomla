@@ -2069,9 +2069,15 @@
         if (isApprove && report.senderId) {
           const invoiceCandidates = await db.collection('invoices')
             .where('customerId', '==', report.senderId)
-            .limit(200)
             .get();
-          candidateInvoiceRefs = invoiceCandidates.docs.map(doc => doc.ref);
+          candidateInvoiceRefs = invoiceCandidates.docs
+            .sort((a, b) => {
+              const aDate = a.data().createdAt?.toMillis ? a.data().createdAt.toMillis() : new Date(a.data().createdAt || 0).getTime();
+              const bDate = b.data().createdAt?.toMillis ? b.data().createdAt.toMillis() : new Date(b.data().createdAt || 0).getTime();
+              return aDate - bDate;
+            })
+            .slice(0, 200)
+            .map(doc => doc.ref);
         }
         if (isApprove && (!Number.isFinite(amount) || amount <= 0)) {
           throw new Error('قيمة السداد غير صحيحة');
