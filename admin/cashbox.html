@@ -97,7 +97,7 @@
         const status=row.status||'pending',type=row.type==='income'?'income':'expense';
         const branchName=({WH:'المخزن المركزي',TNT:'طلعت حرب',RGB:'الرجبي'})[row.branchId]||row.branchId||'—';
         const statusName=({approved:'معتمد',pending:'بانتظار الاعتماد',rejected:'مرفوض'})[status]||status;
-        const canReview = status==='pending' && [ROLES.SUPER,ROLES.ADMIN_PLUS].includes(cashboxUser?.role);
+        const canReview = status==='pending' && row.relatedType==='expense' && [ROLES.SUPER,ROLES.ADMIN_PLUS].includes(cashboxUser?.role);
         const actions = canReview ? '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-success" style="padding:5px 9px" onclick="event.stopPropagation();reviewCashboxEntry(\''+safe(row.id)+'\',\'approved\')">اعتماد</button><button class="btn btn-danger" style="padding:5px 9px" onclick="event.stopPropagation();reviewCashboxEntry(\''+safe(row.id)+'\',\'rejected\')">رفض</button></div>' : '';
         return '<div class="ledger-row"><div data-label="التاريخ">'+dateText(row.createdAt)+'</div><div data-label="البيان">'+safe(row.description||row.category||'حركة مالية')+'</div><div data-label="الفرع / المرجع">'+safe(branchName)+'<br><small>'+safe(row.relatedId||'—')+'</small></div><div data-label="المبلغ" class="amount '+type+'">'+(type==='income'?'+':'−')+money(row.amount)+'</div><div data-label="الحالة"><span class="status '+safe(status)+'">'+statusName+'</span>'+actions+'</div></div>';
       }).join('');
