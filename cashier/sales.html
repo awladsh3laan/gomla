@@ -1225,6 +1225,20 @@
 @media(max-width:768px){.container{padding:9px}.pos-header{padding:13px;border-radius:15px}.pos-header-inner{gap:8px}.pos-header-left{min-width:0}.pos-header-icon{width:40px;height:40px}.pos-header h1{font-size:1rem}.pos-header-actions{gap:5px}.pos-header-actions .btn{min-height:40px;padding:7px 10px}.stats-grid{gap:7px}.stat-card{padding:9px}.stat-value{font-size:.92rem}.desktop-tabs{overflow-x:auto}.products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product-card{padding:8px;min-height:0}.product-img{aspect-ratio:1}.product-name{font-size:.76rem}.modal-content{width:100%;max-width:560px;border-radius:18px}.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cart-sheet{border-radius:20px 20px 0 0}}
 @media(max-width:380px){.pos-header-actions .btn{padding:6px 8px;font-size:.72rem}.products-grid{gap:6px}.product-card{padding:7px}.modal-actions{grid-template-columns:1fr}}
 
+  
+/* v7.8 — POS workbench: compact touch controls and clearer panels */
+.pos-header{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
+.stat-card,.step-card,.cart-panel{border:1px solid rgba(26,42,74,.08);border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
+.desktop-tabs{border-radius:15px;background:rgba(255,255,255,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.desktop-tab{border-radius:11px}
+.sale-type-card{border-radius:15px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.sale-type-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,26,46,.08)}
+.cart-panel{overflow:hidden}
+.cart-header{border-radius:14px 14px 0 0}
+.btn-checkout{border-radius:13px;font-weight:900;min-height:48px}
+.modal-content{border:1px solid rgba(255,255,255,.18);border-radius:19px;box-shadow:0 22px 60px rgba(15,26,46,.25)}
+@media(max-width:768px){.pos-header{box-shadow:0 8px 22px rgba(15,26,46,.12)}.stat-card,.step-card,.cart-panel{border-radius:14px}.sale-type-card{padding:13px!important}.btn-checkout{min-height:48px}.modal-content{max-height:calc(100dvh - 16px);overflow:auto;border-radius:17px}}
+
   </style>
 </head>
 <body>
