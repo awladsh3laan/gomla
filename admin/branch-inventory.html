@@ -464,6 +464,20 @@
       .tr-item-qty input { width: 100px; }
     }
   </style>
+  <style>
+
+/* v7.8 — Branch inventory */
+.bi-header{border-radius:19px}
+.bi-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bi-filters{border-radius:15px;gap:9px}
+.bi-card{grid-template-columns:56px minmax(0,1fr) auto;border-radius:16px}
+.bi-card-actions{display:flex;gap:7px;flex-wrap:wrap}
+.bi-action-btn{min-height:40px;border-radius:10px}
+@media(max-width:992px){.bi-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.bi-header{padding:15px;border-radius:16px}.bi-stats{gap:8px}.bi-stat{padding:11px 8px}.bi-filters{display:grid;grid-template-columns:1fr 1fr;padding:10px}.bi-filters input,.bi-filters select{min-width:0;width:100%}.bi-card{grid-template-columns:46px minmax(0,1fr);gap:9px;padding:11px;border-radius:14px}.bi-card-img{width:46px;height:46px}.bi-card-numbers{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bi-card-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.bi-action-btn{width:100%;min-width:0}.bi-tabs{overflow-x:auto}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}}
+@media(max-width:360px){.bi-filters{grid-template-columns:1fr}.bi-card-numbers{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-card-actions{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
