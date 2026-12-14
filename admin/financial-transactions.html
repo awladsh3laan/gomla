@@ -2061,6 +2061,18 @@
         const reportRef = db.collection('financial_notifications').doc(report.id);
         const amount = Number(report.amount);
         let effectiveAmount = amount;
+        let allocatedInvoiceAmount = 0;
+        let unallocatedPaymentAmount = 0;
+        // نجهز مراجع فواتير العميل خارج المعاملة، ثم نعيد قراءة كل مستند منفردًا داخلها.
+        // هذا يتجنب transaction.get(query) غير المدعوم في بعض إصدارات Web SDK.
+        let candidateInvoiceRefs = [];
+        if (isApprove && report.senderId) {
+          const invoiceCandidates = await db.collection('invoices')
+            .where('customerId', '==', report.senderId)
+            .limit(300)
+            .get();
+          candidateInvoiceRefs = invoiceCandidates.docs.map(doc => doc.ref);
+        }
         if (isApprove && (!Number.isFinite(amount) || amount <= 0)) {
           throw new Error('قيمة السداد غير صحيحة');
         }
@@ -2084,6 +2096,7 @@
           let lookupSnap = null;
           let cashboxRef = null;
           let cashboxSnap = null;
+          const invoiceUpdates = [];
           const shouldApplyBalance = isApprove &&
             ['customer_payment', 'trader_payment'].includes(freshReport.type);
 
@@ -2092,6 +2105,39 @@
             userRef = db.collection(COLLECTIONS.CUSTOMERS).doc(freshReport.senderId);
             userSnap = await transaction.get(userRef);
             if (!userSnap.exists) throw new Error('حساب العميل غير موجود؛ لم يتم اعتماد السداد');
+            if (freshReport.senderId !== report.senderId) throw new Error('تغير صاحب الإبلاغ؛ أعد تحميل الصفحة');
+
+            // قراءة الفواتير الطازجة وربط السداد بها من الأقدم إلى الأحدث.
+            const freshInvoices = [];
+            for (const invoiceRef of candidateInvoiceRefs) {
+              const invoiceSnap = await transaction.get(invoiceRef);
+              if (invoiceSnap.exists && invoiceSnap.data().customerId === freshReport.senderId) {
+                freshInvoices.push({ ref: invoiceRef, data: invoiceSnap.data() });
+              }
+            }
+            freshInvoices.sort((a, b) => {
+              const aDate = a.data.createdAt?.toMillis ? a.data.createdAt.toMillis() : new Date(a.data.createdAt || 0).getTime();
+              const bDate = b.data.createdAt?.toMillis ? b.data.createdAt.toMillis() : new Date(b.data.createdAt || 0).getTime();
+              return aDate - bDate;
+            });
+
+            let allocationLeft = freshAmount;
+            for (const invoice of freshInvoices) {
+              if (allocationLeft <= 0.009) break;
+              const invoiceTotal = Number(invoice.data.total) || 0;
+              const invoicePaid = Number(invoice.data.paidAmount) || 0;
+              const invoiceRemaining = Number.isFinite(Number(invoice.data.remainingAmount))
+                ? Number(invoice.data.remainingAmount)
+                : Math.max(0, invoiceTotal - invoicePaid);
+              if (invoiceRemaining <= 0.009) continue;
+              const applied = Number(Math.min(allocationLeft, invoiceRemaining).toFixed(2));
+              const nextPaid = Number((invoicePaid + applied).toFixed(2));
+              const nextRemaining = Number(Math.max(0, invoiceRemaining - applied).toFixed(2));
+              invoiceUpdates.push({ ref: invoice.ref, paidAmount: nextPaid, remainingAmount: nextRemaining });
+              allocationLeft = Number((allocationLeft - applied).toFixed(2));
+            }
+            allocatedInvoiceAmount = Number((freshAmount - allocationLeft).toFixed(2));
+            unallocatedPaymentAmount = allocationLeft;
 
             // سجل الصندوق بمعرف ثابت لمنع تكرار تسجيل نفس الإبلاغ المالي.
             cashboxRef = db.collection('cashbox').doc(`financial_notification_${report.id}`);
@@ -2117,6 +2163,9 @@
             reviewedAt: serverNow,
             adminNotes: notes || (isApprove ? 'تم الاعتماد' : 'مرفوض'),
             balanceApplied: shouldApplyBalance,
+            allocatedInvoiceAmount: shouldApplyBalance ? allocatedInvoiceAmount : 0,
+            unallocatedPaymentAmount: shouldApplyBalance ? unallocatedPaymentAmount : 0,
+            allocatedInvoiceIds: shouldApplyBalance ? invoiceUpdates.map(item => item.ref.id) : [],
             updatedAt: serverNow
           });
 
@@ -2126,6 +2175,18 @@
             transaction.update(userRef, {
               balance: newBalance,
               updatedAt: serverNow
+            });
+
+            // تحديث أرصدة الفواتير التي غطاها السداد، FIFO من الأقدم للأحدث.
+            invoiceUpdates.forEach(invoice => {
+              transaction.update(invoice.ref, {
+                paidAmount: invoice.paidAmount,
+                remainingAmount: invoice.remainingAmount,
+                paymentStatus: invoice.remainingAmount <= 0.009 ? 'paid' : 'partial',
+                status: invoice.remainingAmount <= 0.009 ? 'paid' : 'unpaid',
+                lastPaymentAt: serverNow,
+                updatedAt: serverNow
+              });
             });
 
             // كل سداد معتمد يسجل كإيراد في الصندوق داخل نفس المعاملة.
