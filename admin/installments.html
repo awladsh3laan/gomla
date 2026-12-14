@@ -113,7 +113,7 @@
           if(invoiceRef&&invoiceSnap?.exists){
             const invoice=invoiceSnap.data(),invoicePaid=Number(((Number(invoice.paidAmount)||0)+amount).toFixed(2));
             const invoiceRemaining=Number(Math.max(0,(Number(invoice.total)||0)-invoicePaid).toFixed(2));
-            tx.update(invoiceRef,{paidAmount:invoicePaid,remainingAmount:invoiceRemaining,paymentStatus:invoiceRemaining<=0.009?'paid':'partial',status:invoiceRemaining<=0.009?'paid':'unpaid',updatedAt:now});
+            tx.update(invoiceRef,{paidAmount:invoicePaid,remainingAmount:invoiceRemaining,paid:invoicePaid,remaining:invoiceRemaining,paymentStatus:invoiceRemaining<=0.009?'paid':'partial',status:invoiceRemaining<=0.009?'paid':'unpaid',updatedAt:now});
           }
           tx.set(cashboxRef,{id:cashboxRef.id,type:'income',category:'installment_payment',source:'website',branchId:orderSnap?.exists?(orderSnap.data().branchId||''):'',relatedId:plan.orderId||plan.id,relatedType:'installment',amount,method,description:'تحصيل قسط '+(schedule[index].n||index+1)+' - '+(plan.customerName||'عميل'),attachments:[],dailyCloseId:'',isOpening:false,refundOf:'',isRefund:false,status:'approved',createdBy:(getCurrentUser()?.data?.id||getCurrentUser()?.data?.uid||''),createdByName:getCurrentUser()?.data?.name||'',createdByRole:getCurrentUser()?.data?.role||'',approvedBy:(getCurrentUser()?.data?.id||getCurrentUser()?.data?.uid||''),approvedByName:getCurrentUser()?.data?.name||'',approvedAt:now,createdAt:now,rejectionReason:''});
           return {remaining};
