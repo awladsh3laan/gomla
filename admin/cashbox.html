@@ -57,12 +57,14 @@
     // admin/cashbox.html v1.0 — عرض دفتر الصندوق دون تغيير الأرصدة خارج حركاتها الأصلية.
     let ledgerEntries = [];
     let ledgerUnsubscribe = null;
+    let cashboxUser = null;
     const money = value => (Number(value) || 0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' ج.م';
     const safe = value => String(value ?? '').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     function dateText(value){const d=value?.toDate?value.toDate():new Date(value||0);return Number.isNaN(d.getTime())?'—':d.toLocaleString('ar-EG');}
     document.addEventListener('DOMContentLoaded',()=>{
       const user=typeof getCurrentUser==='function'?getCurrentUser():null;
       if(!user?.data||![ROLES.SUPER,ROLES.ADMIN_PLUS,ROLES.ADMIN].includes(user.data.role)){location.href='/gomla/admin/login.html';return;}
+      cashboxUser = user.data;
       loadLedger();
     });
     async function loadLedger(){
@@ -95,9 +97,31 @@
         const status=row.status||'pending',type=row.type==='income'?'income':'expense';
         const branchName=({WH:'المخزن المركزي',TNT:'طلعت حرب',RGB:'الرجبي'})[row.branchId]||row.branchId||'—';
         const statusName=({approved:'معتمد',pending:'بانتظار الاعتماد',rejected:'مرفوض'})[status]||status;
-        return '<div class="ledger-row"><div data-label="التاريخ">'+dateText(row.createdAt)+'</div><div data-label="البيان">'+safe(row.description||row.category||'حركة مالية')+'</div><div data-label="الفرع / المرجع">'+safe(branchName)+'<br><small>'+safe(row.relatedId||'—')+'</small></div><div data-label="المبلغ" class="amount '+type+'">'+(type==='income'?'+':'−')+money(row.amount)+'</div><div data-label="الحالة"><span class="status '+safe(status)+'">'+statusName+'</span></div></div>';
+        const canReview = status==='pending' && [ROLES.SUPER,ROLES.ADMIN_PLUS].includes(cashboxUser?.role);
+        const actions = canReview ? '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-success" style="padding:5px 9px" onclick="event.stopPropagation();reviewCashboxEntry(\''+safe(row.id)+'\',\'approved\')">اعتماد</button><button class="btn btn-danger" style="padding:5px 9px" onclick="event.stopPropagation();reviewCashboxEntry(\''+safe(row.id)+'\',\'rejected\')">رفض</button></div>' : '';
+        return '<div class="ledger-row"><div data-label="التاريخ">'+dateText(row.createdAt)+'</div><div data-label="البيان">'+safe(row.description||row.category||'حركة مالية')+'</div><div data-label="الفرع / المرجع">'+safe(branchName)+'<br><small>'+safe(row.relatedId||'—')+'</small></div><div data-label="المبلغ" class="amount '+type+'">'+(type==='income'?'+':'−')+money(row.amount)+'</div><div data-label="الحالة"><span class="status '+safe(status)+'">'+statusName+'</span>'+actions+'</div></div>';
       }).join('');
     }
+    async function reviewCashboxEntry(entryId,nextStatus){
+      if(![ROLES.SUPER,ROLES.ADMIN_PLUS].includes(cashboxUser?.role)){window.showToast?.('لا تملك صلاحية مراجعة حركات الصندوق','error');return;}
+      if(!['approved','rejected'].includes(nextStatus))return;
+      const reason=nextStatus==='rejected'?prompt('سبب رفض الحركة:',''): '';
+      if(nextStatus==='rejected'&&!String(reason||'').trim())return;
+      const entryRef=db.collection('cashbox').doc(entryId);
+      try{
+        await db.runTransaction(async tx=>{
+          const entrySnap=await tx.get(entryRef);if(!entrySnap.exists)throw new Error('الحركة غير موجودة');
+          const entry=entrySnap.data();if((entry.status||'pending')!=='pending')throw new Error('تمت مراجعة الحركة بالفعل');
+          let expenseRef=null,expenseSnap=null;
+          if(entry.relatedType==='expense'&&entry.relatedId){expenseRef=db.collection('expenses').doc(entry.relatedId);expenseSnap=await tx.get(expenseRef);}
+          const now=firebase.firestore.FieldValue.serverTimestamp();
+          tx.update(entryRef,{status:nextStatus,approvedBy:nextStatus==='approved'?(cashboxUser.id||cashboxUser.uid||''):null,approvedByName:nextStatus==='approved'?(cashboxUser.name||''):null,approvedAt:nextStatus==='approved'?now:null,rejectionReason:nextStatus==='rejected'?String(reason).trim():'',reviewedAt:now});
+          if(expenseRef&&expenseSnap?.exists)tx.update(expenseRef,{status:nextStatus,reviewedAt:now,reviewedBy:cashboxUser.id||cashboxUser.uid||'',rejectionReason:nextStatus==='rejected'?String(reason).trim():''});
+        });
+        window.showToast?.(nextStatus==='approved'?'تم اعتماد الحركة':'تم رفض الحركة','success');
+      }catch(error){console.error(error);window.showToast?.(error.message||'تعذرت مراجعة الحركة','error');}
+    }
+    window.reviewCashboxEntry=reviewCashboxEntry;
     window.renderLedger=renderLedger;window.loadLedger=loadLedger;
     window.addEventListener('beforeunload',()=>{if(ledgerUnsubscribe)ledgerUnsubscribe();});
   </script>
