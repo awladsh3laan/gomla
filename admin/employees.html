@@ -10,6 +10,14 @@
 .table{border-radius:16px;overflow:hidden}
 @media(max-width:768px){.employee-wrap{margin:12px auto;padding-inline:10px}.form{grid-template-columns:1fr;gap:9px}.form input,.form select{width:100%;min-width:0}.table{overflow-x:auto}.table table{min-width:620px}}
 
+  
+/* v7.4 — Employee directory */
+.hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
+.panel{border:1px solid rgba(26,42,74,.08);border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
+.form input,.form select{border-radius:11px}
+.table{border-radius:14px;overflow:hidden}
+@media(max-width:700px){.hero{border-radius:16px}.panel{border-radius:14px}}
+
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-users-cog"></i> إدارة الموظفين</h1><p>سجل بيانات العاملين والوظائف والفروع والرواتب الأساسية.</p></section><section class="panel"><h3>إضافة موظف</h3><form id="employeeForm" class="form"><div><label>الاسم</label><input id="empName" required maxlength="100"></div><div><label>الهاتف</label><input id="empPhone" maxlength="30"></div><div><label>نوع الوظيفة</label><select id="empType"><option value="admin_plus">Admin Plus</option><option value="admin">Admin</option><option value="cashier">كاشير</option><option value="delivery">مندوب توصيل</option><option value="branch_manager">مدير فرع</option><option value="worker">عامل</option><option value="accountant">محاسب</option></select></div><div><label>الفرع</label><select id="empBranch"><option value="WH">المخزن المركزي</option><option value="TNT">طلعت حرب</option><option value="RGB">الرجبي</option></select></div><div><label>الراتب الأساسي</label><input id="empSalary" type="number" min="0" step=".01" value="0"></div><div><label>بدلات شهرية</label><input id="empAllowances" type="number" min="0" step=".01" value="0"></div><div><label>حالة الموظف</label><select id="empActive"><option value="true">نشط</option><option value="false">غير نشط</option></select></div><div style="grid-column:1/-1"><label>ملاحظات</label><input id="empNotes" maxlength="300"></div><div><button class="btn btn-primary" id="saveEmployee" type="submit">حفظ الموظف</button></div></form></section><section class="panel"><h3>قائمة الموظفين</h3><div id="employeesList">جاري التحميل...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/employees.html v1.0 — إدارة سجلات الموظفين فقط؛ لا تنشئ حسابات Firebase Auth.
