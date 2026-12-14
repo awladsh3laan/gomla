@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة الأقساط - أولاد شعلان</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/gomla/assets/css/style.css">
+  <style>
+    .inst-wrap{max-width:1200px;margin:24px auto;padding:0 16px}.inst-head{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;padding:22px;border-radius:16px;border-bottom:4px solid var(--gold);margin-bottom:18px}.inst-head h1{margin:0 0 6px}.inst-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}.stat{background:#fff;padding:16px;border:1px solid var(--gray-200);border-radius:12px}.stat small{display:block;color:var(--gray-500);margin-bottom:7px}.stat strong{font-size:1.3rem;color:var(--navy)}.inst-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.inst-tools input,.inst-tools select{padding:10px;border:1px solid var(--gray-300);border-radius:8px;font:inherit;flex:1;min-width:160px}.plan{background:#fff;border:1px solid var(--gray-200);border-radius:12px;margin-bottom:14px;overflow:hidden}.plan-head{padding:14px 16px;background:var(--gray-50);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.plan-body{padding:12px 16px}.inst-row{display:grid;grid-template-columns:.5fr 1fr 1fr 1fr 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray-100);font-size:.86rem}.inst-row:last-child{border-bottom:0}.pill{padding:4px 9px;border-radius:20px;background:#fef3c7;color:#92400e;font-weight:800;font-size:.75rem}.pill.paid{background:#dcfce7;color:#166534}.pill.overdue{background:#fee2e2;color:#991b1b}.pay-btn{border:0;border-radius:8px;padding:7px 11px;background:var(--navy);color:#fff;font:inherit;cursor:pointer}.pay-btn:disabled{opacity:.45;cursor:not-allowed}.empty{text-align:center;padding:30px;color:var(--gray-500)}.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:9999}.modal.show{display:flex}.modal-card{background:#fff;border-radius:14px;padding:20px;width:min(440px,100%)}.modal-card label{display:block;margin:12px 0 5px;font-weight:800}.modal-card select,.modal-card input{width:100%;padding:10px;border:1px solid var(--gray-300);border-radius:8px;font:inherit}.modal-actions{display:flex;gap:10px;margin-top:18px}.modal-actions button{flex:1;padding:10px;border-radius:8px;border:0;font:inherit;cursor:pointer}
+    @media(max-width:680px){.inst-row{grid-template-columns:1fr 1fr}.inst-row.head{display:none}}
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+  <main class="inst-wrap">
+    <section class="inst-head"><h1><i class="fas fa-calendar-check"></i> إدارة الأقساط</h1><p>متابعة خطط السداد وتسجيل الأقساط المحصلة وربطها بالصندوق والفاتورة ومديونية العميل.</p></section>
+    <section class="inst-stats">
+      <div class="stat"><small>عدد الخطط النشطة</small><strong id="activePlans">0</strong></div>
+      <div class="stat"><small>إجمالي المتبقي</small><strong id="remainingTotal">0.00 ج.م</strong></div>
+      <div class="stat"><small>أقساط مستحقة ومتأخرة</small><strong id="overdueCount">0</strong></div>
+      <div class="stat"><small>إجمالي المحصل</small><strong id="paidTotal">0.00 ج.م</strong></div>
+    </section>
+    <section class="inst-tools">
+      <input id="searchInput" placeholder="بحث باسم العميل أو رقم الطلب..." oninput="renderPlans()">
+      <select id="statusFilter" onchange="renderPlans()"><option value="">كل الخطط</option><option value="active">نشطة</option><option value="completed">مكتملة</option></select>
+      <button class="btn btn-outline" onclick="loadPlans()"><i class="fas fa-sync-alt"></i> تحديث</button>
+    </section>
+    <div id="plansList"><div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري تحميل الخطط...</div></div>
+  </main>
+  <div class="modal" id="paymentModal"><div class="modal-card"><h3>تسجيل سداد القسط</h3><p id="paymentInfo"></p><label for="paymentMethod">طريقة الدفع</label><select id="paymentMethod"><option value="cash">نقدي</option><option value="instapay">إنستاباي</option><option value="wallet">محفظة إلكترونية</option><option value="transfer">تحويل بنكي</option></select><label for="paymentNotes">ملاحظات (اختياري)</label><input id="paymentNotes" maxlength="250" placeholder="مرجع التحويل أو ملاحظة"><div class="modal-actions"><button onclick="closePaymentModal()" style="background:#e5e7eb">إلغاء</button><button id="confirmPaymentBtn" onclick="confirmInstallmentPayment()" style="background:var(--navy);color:white">تأكيد التحصيل</button></div></div></div>
+  <div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script>
+  <script>
+    // admin/installments.html v1.0 — تحصيل قسط ذري ومنع التكرار مع تحديث الذمة والفاتورة والصندوق.
+    let plans=[],selectedPlan=null,selectedInstallment=null;
+    const money=value=>(Number(value)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
+    const safe=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    function asDate(value){return value?.toDate?value.toDate():new Date(value||0);}
+    function dateText(value){const d=asDate(value);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('ar-EG');}
+    document.addEventListener('DOMContentLoaded',()=>{
+      const user=typeof getCurrentUser==='function'?getCurrentUser():null;
+      if(!user?.data||![ROLES.SUPER,ROLES.ADMIN_PLUS].includes(user.data.role)){location.href='/gomla/admin/login.html';return;}
+      loadPlans();
+    });
+    async function loadPlans(){
+      try{
+        const snap=await db.collection('installment_plans').orderBy('createdAt','desc').limit(300).get();
+        plans=snap.docs.map(doc=>({id:doc.id,...doc.data()}));updateStats();renderPlans();
+      }catch(error){console.error(error);document.getElementById('plansList').innerHTML='<div class="empty">تعذر تحميل خطط الأقساط. تحقق من وجود collection وصلاحيات القراءة.</div>';}
+    }
+    function updateStats(){
+      let active=0,remaining=0,paid=0,overdue=0;const now=new Date();
+      plans.forEach(plan=>{if(plan.status==='active')active++;remaining+=Number(plan.remainingAmount)||0;paid+=Number(plan.paidAmount)||0;(plan.schedule||[]).forEach(inst=>{if(!inst.paid&&asDate(inst.dueDate)<now)overdue++;});});
+      document.getElementById('activePlans').textContent=active;document.getElementById('remainingTotal').textContent=money(remaining);document.getElementById('paidTotal').textContent=money(paid);document.getElementById('overdueCount').textContent=overdue;
+    }
+    function renderPlans(){
+      const q=(document.getElementById('searchInput').value||'').trim().toLowerCase(),status=document.getElementById('statusFilter').value;
+      const list=plans.filter(p=>(!status||p.status===status)&&(!q||[p.customerName,p.orderId,p.id].join(' ').toLowerCase().includes(q)));
+      const host=document.getElementById('plansList');
+      if(!list.length){host.innerHTML='<div class="empty">لا توجد خطط أقساط مطابقة.</div>';return;}
+      host.innerHTML=list.map(plan=>{
+        const schedule=Array.isArray(plan.schedule)?plan.schedule:[];
+        const rows=schedule.map((inst,index)=>{
+          const overdue=!inst.paid&&asDate(inst.dueDate)<new Date(),state=inst.paid?'paid':overdue?'overdue':'';
+          return '<div class="inst-row"><div>#'+safe(inst.n??index+1)+'</div><div>'+dateText(inst.dueDate)+'</div><div>'+money(inst.amount)+'</div><div><span class="pill '+state+'">'+(inst.paid?'مدفوع':overdue?'متأخر':'مستحق')+'</span></div><div>'+(inst.paid?'<small>تم التحصيل: '+dateText(inst.paidAt)+'</small>':'<button class="pay-btn" onclick="openPaymentModal(\''+safe(plan.id)+'\','+Number(inst.n??index+1)+')">تحصيل القسط</button>')+'</div></div>';
+        }).join('');
+        return '<section class="plan"><div class="plan-head"><div><strong>'+safe(plan.customerName||'عميل')+'</strong><br><small>طلب #'+safe((plan.orderId||'').slice(-8).toUpperCase())+' · '+safe(plan.days||'—')+' يوم</small></div><div><strong>'+money(plan.remainingAmount)+'</strong><br><small>المتبقي من '+money(plan.totalAmount)+'</small></div></div><div class="plan-body"><div class="inst-row head"><strong>القسط</strong><strong>الاستحقاق</strong><strong>المبلغ</strong><strong>الحالة</strong><strong>الإجراء</strong></div>'+rows+'</div></section>';
+      }).join('');
+    }
+    function openPaymentModal(planId,number){
+      selectedPlan=plans.find(p=>p.id===planId);selectedInstallment=(selectedPlan?.schedule||[]).find((x,i)=>Number(x.n??i+1)===Number(number));
+      if(!selectedPlan||!selectedInstallment||selectedInstallment.paid)return;
+      document.getElementById('paymentInfo').textContent='العميل: '+(selectedPlan.customerName||'—')+' · القسط '+number+' · '+money(selectedInstallment.amount);
+      document.getElementById('paymentModal').classList.add('show');
+    }
+    function closePaymentModal(){document.getElementById('paymentModal').classList.remove('show');selectedPlan=null;selectedInstallment=null;}
+    async function confirmInstallmentPayment(){
+      if(!selectedPlan||!selectedInstallment)return;
+      const btn=document.getElementById('confirmPaymentBtn'),method=document.getElementById('paymentMethod').value,notes=document.getElementById('paymentNotes').value.trim();
+      btn.disabled=true;btn.textContent='جاري تسجيل السداد...';
+      try{
+        const planRef=db.collection('installment_plans').doc(selectedPlan.id);
+        const cashboxRef=db.collection('cashbox').doc('installment_'+selectedPlan.id+'_'+Number(selectedInstallment.n));
+        const result=await db.runTransaction(async tx=>{
+          const planSnap=await tx.get(planRef);if(!planSnap.exists)throw new Error('خطة الأقساط غير موجودة');
+          const plan=planSnap.data(),schedule=Array.isArray(plan.schedule)?plan.schedule.map(x=>({...x})):[];
+          const index=schedule.findIndex((x,i)=>Number(x.n??i+1)===Number(selectedInstallment.n));
+          if(index<0||schedule[index].paid)throw new Error('القسط مدفوع بالفعل أو غير موجود');
+          const amount=Number(schedule[index].amount);if(!Number.isFinite(amount)||amount<=0)throw new Error('قيمة القسط غير صحيحة');
+          const cashSnap=await tx.get(cashboxRef);if(cashSnap.exists)throw new Error('تم تسجيل حركة الصندوق لهذا القسط مسبقًا');
+          const orderRef=plan.orderId?db.collection('orders').doc(plan.orderId):null;
+          const orderSnap=orderRef?await tx.get(orderRef):null;
+          const invoiceRef=plan.invoiceId?db.collection('invoices').doc(plan.invoiceId):null;
+          const invoiceSnap=invoiceRef?await tx.get(invoiceRef):null;
+          const customerRef=plan.customerId?db.collection('customers').doc(plan.customerId):null;
+          const customerSnap=customerRef?await tx.get(customerRef):null;
+          if(customerRef&&!customerSnap.exists)throw new Error('حساب العميل غير موجود؛ لم يتم تسجيل السداد');
+          if(customerSnap&&(Number(customerSnap.data().balance)||0)+0.009<amount)throw new Error('مديونية العميل أقل من قيمة القسط؛ راجع كشف الحساب قبل التحصيل');
+          schedule[index]={...schedule[index],paid:true,paidAt:firebase.firestore.FieldValue.serverTimestamp(),paidAmount:amount,method,cashboxEntryId:cashboxRef.id,notes};
+          const totalPaid=Number(((Number(plan.paidAmount)||0)+amount).toFixed(2));
+          const remaining=Number(Math.max(0,(Number(plan.totalAmount)||0)-totalPaid).toFixed(2));
+          const now= firebase.firestore.FieldValue.serverTimestamp();
+          tx.update(planRef,{schedule,paidAmount:totalPaid,remainingAmount:remaining,status:remaining<=0.009?'completed':'active',completedAt:remaining<=0.009?now:null,updatedAt:now});
+          if(customerRef)tx.update(customerRef,{balance:Number(((Number(customerSnap.data().balance)||0)-amount).toFixed(2)),updatedAt:now});
+          if(orderRef&&orderSnap?.exists){
+            const order=orderSnap.data(),orderPaid=Number(((Number(order.installmentPaidAmount)||0)+amount).toFixed(2));
+            const orderRemaining=Number(Math.max(0,(Number(order.total)||0)-orderPaid).toFixed(2));
+            tx.update(orderRef,{installmentPaidAmount:orderPaid,installmentRemaining:orderRemaining,paid:orderPaid,remaining:orderRemaining,paymentStatus:orderRemaining<=0.009?'paid':'partial',updatedAt:now});
+          }
+          if(invoiceRef&&invoiceSnap?.exists){
+            const invoice=invoiceSnap.data(),invoicePaid=Number(((Number(invoice.paidAmount)||0)+amount).toFixed(2));
+            const invoiceRemaining=Number(Math.max(0,(Number(invoice.total)||0)-invoicePaid).toFixed(2));
+            tx.update(invoiceRef,{paidAmount:invoicePaid,remainingAmount:invoiceRemaining,paymentStatus:invoiceRemaining<=0.009?'paid':'partial',status:invoiceRemaining<=0.009?'paid':'unpaid',updatedAt:now});
+          }
+          tx.set(cashboxRef,{id:cashboxRef.id,type:'income',category:'installment_payment',source:'website',branchId:orderSnap?.exists?(orderSnap.data().branchId||''):'',relatedId:plan.orderId||plan.id,relatedType:'installment',amount,method,description:'تحصيل قسط '+(schedule[index].n||index+1)+' - '+(plan.customerName||'عميل'),attachments:[],dailyCloseId:'',isOpening:false,refundOf:'',isRefund:false,status:'approved',createdBy:(getCurrentUser()?.data?.id||getCurrentUser()?.data?.uid||''),createdByName:getCurrentUser()?.data?.name||'',createdByRole:getCurrentUser()?.data?.role||'',approvedBy:(getCurrentUser()?.data?.id||getCurrentUser()?.data?.uid||''),approvedByName:getCurrentUser()?.data?.name||'',approvedAt:now,createdAt:now,rejectionReason:''});
+          return {remaining};
+        });
+        window.showToast?.('تم تسجيل القسط وربطه بالصندوق والذمة المالية','success');closePaymentModal();await loadPlans();
+      }catch(error){console.error(error);window.showToast?.(error.message||'تعذر تسجيل السداد','error');}
+      finally{btn.disabled=false;btn.textContent='تأكيد التحصيل';}
+    }
+    window.loadPlans=loadPlans;window.renderPlans=renderPlans;window.openPaymentModal=openPaymentModal;window.closePaymentModal=closePaymentModal;window.confirmInstallmentPayment=confirmInstallmentPayment;
+  </script>
+</body>
+</html>
