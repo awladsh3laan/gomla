@@ -5860,3 +5860,230 @@ a {
     transition: none !important;
   }
 }
+
+
+
+/* ============================================================
+   ✨ App-like Mobile Shell & Responsive Notification Panels
+   2026-12-14 — Shared by all pages.
+   ============================================================ */
+.mobile-top-bar-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  direction: rtl;
+  gap: 8px;
+}
+.mobile-top-bar-brand {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.mobile-top-bar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 6px;
+}
+.mobile-logo {
+  min-width: 0;
+  gap: 5px;
+  font-size: .82rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.mobile-logo span {
+  max-width: 104px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile-logo img {
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+}
+.mobile-top-bar-actions .top-bar-btn {
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.24);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 12px rgba(0,0,0,.08);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+.mobile-top-bar-actions .top-bar-btn i {
+  font-size: .92rem;
+}
+.mobile-top-bar-actions .avatar-btn img {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.mobile-notification-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.mobile-notifications-dropdown {
+  position: fixed !important;
+  top: calc(var(--mobile-top-bar-height, 50px) + env(safe-area-inset-top) + 10px) !important;
+  right: 10px !important;
+  left: 10px !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: min(68dvh, 520px) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255,255,255,.7) !important;
+  border-radius: 18px !important;
+  background: rgba(250,252,255,.94) !important;
+  box-shadow: 0 22px 60px rgba(9,20,40,.26) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+  z-index: 100000 !important;
+}
+.mobile-notifications-dropdown.show {
+  display: flex !important;
+  flex-direction: column;
+}
+.notifications-dropdown .notifications-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  color: #fff;
+  background: linear-gradient(135deg, rgba(26,42,74,.98), rgba(42,61,96,.94));
+  border-bottom: 1px solid rgba(201,168,76,.42);
+}
+.notifications-panel-head strong {
+  font-size: .92rem;
+  font-weight: 900;
+}
+.notifications-close {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 9px;
+  color: #fff;
+  background: rgba(255,255,255,.1);
+}
+.notifications-list {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.notifications-dropdown .notification-item {
+  width: 100%;
+  display: block;
+  padding: 12px 15px;
+  text-align: right;
+  color: var(--navy);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(26,42,74,.08);
+  font: inherit;
+  cursor: pointer;
+}
+.notifications-dropdown .notification-item:active {
+  background: rgba(201,168,76,.12);
+}
+.notifications-dropdown .notification-title,
+.notifications-dropdown .notification-body,
+.notifications-dropdown .notification-time {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.notifications-dropdown .notification-title {
+  font-size: .86rem;
+  font-weight: 900;
+}
+.notifications-dropdown .notification-body {
+  margin-top: 4px;
+  font-size: .8rem;
+  line-height: 1.55;
+  color: #526078;
+}
+.notifications-dropdown .notification-time {
+  margin-top: 6px;
+  font-size: .7rem;
+  color: #8590a2;
+}
+.notifications-dropdown .notification-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 30px 18px;
+  color: #778399;
+}
+.notifications-dropdown .notification-empty i {
+  font-size: 1.7rem;
+}
+@media (min-width: 769px) {
+  .smart-header .notification-badge .notifications-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: auto;
+    left: 0;
+    width: min(390px, calc(100vw - 48px));
+    max-width: 390px;
+    max-height: min(68vh, 560px);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.72);
+    border-radius: 16px;
+    background: rgba(250,252,255,.97);
+    box-shadow: 0 20px 55px rgba(9,20,40,.24);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    z-index: 100000;
+  }
+  .smart-header .notification-badge .notifications-dropdown.show {
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (max-width: 768px) {
+  .mobile-top-bar-content {
+    height: calc(50px + env(safe-area-inset-top));
+    padding: calc(6px + env(safe-area-inset-top)) 9px 6px;
+  }
+  .mobile-top-bar-actions {
+    gap: 5px;
+  }
+  .mobile-logo {
+    font-size: .78rem;
+  }
+  .mobile-logo img {
+    width: 27px;
+    height: 27px;
+    flex-basis: 27px;
+  }
+}
+@media (max-width: 380px) {
+  .mobile-logo span {
+    max-width: 82px;
+  }
+  .mobile-top-bar-actions {
+    gap: 4px;
+  }
+  .mobile-top-bar-actions .top-bar-btn {
+    width: 33px;
+    height: 33px;
+    min-width: 33px;
+    min-height: 33px;
+    flex-basis: 33px;
+  }
+}
