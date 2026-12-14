@@ -10,12 +10,15 @@
 @media(max-width:768px){.extract-wrap{margin:12px auto;padding-inline:10px}.extract-card{padding:15px;border-radius:15px}.extract-actions{display:grid;grid-template-columns:1fr}.extract-actions .btn{width:100%}}
 
   
+@media (max-width: 768px) {
 /* v7.4 — PDF extraction utility */
 .hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
 .panel{border:1px solid rgba(26,42,74,.08);border-radius:17px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
 .row{border-bottom-color:rgba(26,42,74,.07)}
 @media(max-width:700px){.hero{border-radius:16px}.panel{border-radius:14px;padding:14px}}
 
+  
+}
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-file-pdf"></i> استخراج فواتير كرتونة</h1><p>استعراض مستندات كرتونة الموجودة واستخراج نسخة قابلة للطباعة PDF من المتصفح.</p></section><section class="panel"><div id="cardoonaList">جاري تحميل المستندات...</div></section></main><div id="printArea"></div><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/extract-pdf.html v1.0 — لا ينشئ مستندات كرتونة؛ يطبع السجلات الموجودة فقط.
