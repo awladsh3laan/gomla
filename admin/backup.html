@@ -17,6 +17,16 @@
     .progress { height: 24px; background: #e2e8f0; border-radius: 12px; overflow: hidden; margin: 16px 0; }
     .progress-bar { height: 100%; background: linear-gradient(90deg, #c9a84c, #b8942a); transition: width 0.3s; width: 0%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 12px; }
   </style>
+  <style>
+
+/* v7.11 — Backup utility mobile */
+body{padding:clamp(10px,2vw,20px);min-height:100dvh}
+.box{width:min(800px,100%);padding:clamp(14px,3vw,24px);border-radius:17px}
+.log{max-height:min(400px,45dvh);overflow:auto;overflow-wrap:anywhere}
+button{min-height:44px}
+@media(max-width:600px){.box{padding:14px;border-radius:14px}.box h1{font-size:1.2rem}button{width:100%;margin:5px 0}.progress{height:21px}.log{font-size:.7rem;padding:10px;max-height:42dvh}}
+
+  </style>
 </head>
 <body>
 <div class="box">
