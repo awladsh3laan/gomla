@@ -321,6 +321,21 @@
       .inv-stats { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
+  <style>
+
+/* v7.8 — Inventory reports */
+.inv-header{border-radius:19px}
+.inv-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.inv-filters{border-radius:15px;gap:9px}
+.inv-list{display:flex;flex-direction:column;gap:10px}
+.inv-card{grid-template-columns:56px minmax(0,1fr) auto;border-radius:16px;gap:12px}
+.inv-card-info{min-width:0}
+.inv-card-totals{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:1000px){.inv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.inv-header{padding:15px;border-radius:16px}.inv-stats{gap:8px}.inv-stat{padding:11px}.inv-filters{display:grid;grid-template-columns:1fr 1fr;padding:10px}.inv-filters input,.inv-filters select{min-width:0;width:100%}.inv-card{grid-template-columns:46px minmax(0,1fr);gap:9px;padding:11px;border-radius:14px}.inv-card-img{width:46px;height:46px}.inv-card-branches,.inv-card-totals{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.inv-detail-grid{grid-template-columns:1fr 1fr}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}}
+@media(max-width:360px){.inv-filters{grid-template-columns:1fr}.inv-card-branches,.inv-card-totals,.inv-detail-grid{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
