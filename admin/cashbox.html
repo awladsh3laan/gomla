@@ -25,6 +25,21 @@
     .empty{padding:35px;text-align:center;color:var(--gray-500)}
     @media(max-width:700px){.ledger-row{grid-template-columns:1fr 1fr}.ledger-row.header{display:none}.ledger-row>div:before{content:attr(data-label);display:block;color:var(--gray-500);font-size:.72rem;margin-bottom:4px}}
   </style>
+  <style>
+
+/* v7.2 — Cashbox ledger mobile usability */
+.finance-wrap{width:min(1200px,100%);margin:18px auto;padding-inline:clamp(10px,2vw,18px)}
+.finance-head{border-radius:19px;padding:clamp(16px,2.4vw,24px)}
+.finance-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.finance-stats .stat{border-radius:15px;min-width:0}
+.finance-tools{border:1px solid rgba(26,42,74,.08);border-radius:15px;align-items:stretch}
+.ledger{border-radius:16px}
+.ledger-row{grid-template-columns:1.2fr 1fr 1fr 1fr 1.2fr;gap:9px}
+@media(max-width:900px){.finance-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.finance-wrap{margin:12px auto;padding-inline:10px}.finance-head{padding:16px;border-radius:16px}.finance-head h1{font-size:1.2rem}.finance-stats{gap:8px}.finance-stats .stat{padding:12px}.finance-stats .stat strong{font-size:1.12rem}.finance-tools{display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:8px}.finance-tools input,.finance-tools select{min-width:0;width:100%}.ledger{border:0;background:transparent;overflow:visible}.ledger-row:not(.header){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;margin-bottom:9px;border:1px solid var(--gray-200);border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(15,26,46,.04)}.ledger-row.header{display:none}.ledger-row>div{min-width:0;overflow-wrap:anywhere}.ledger-row>div:before{content:attr(data-label);display:block;color:var(--gray-500);font-size:.7rem;font-weight:700;margin-bottom:4px}}
+@media(max-width:360px){.finance-tools{grid-template-columns:1fr}.finance-stats .stat strong{font-size:1rem}}
+
+  </style>
 </head>
 <body>
   <div id="header-placeholder"></div>
