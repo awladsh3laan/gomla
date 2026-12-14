@@ -99,7 +99,7 @@
           const customerSnap=customerRef?await tx.get(customerRef):null;
           if(customerRef&&!customerSnap.exists)throw new Error('حساب العميل غير موجود؛ لم يتم تسجيل السداد');
           if(customerSnap&&(Number(customerSnap.data().balance)||0)+0.009<amount)throw new Error('مديونية العميل أقل من قيمة القسط؛ راجع كشف الحساب قبل التحصيل');
-          schedule[index]={...schedule[index],paid:true,paidAt:firebase.firestore.FieldValue.serverTimestamp(),paidAmount:amount,method,cashboxEntryId:cashboxRef.id,notes};
+          schedule[index]={...schedule[index],paid:true,paidAt:firebase.firestore.Timestamp.now(),paidAmount:amount,method,cashboxEntryId:cashboxRef.id,notes};
           const totalPaid=Number(((Number(plan.paidAmount)||0)+amount).toFixed(2));
           const remaining=Number(Math.max(0,(Number(plan.totalAmount)||0)-totalPaid).toFixed(2));
           const now= firebase.firestore.FieldValue.serverTimestamp();
