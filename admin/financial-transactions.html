@@ -2069,7 +2069,7 @@
         if (isApprove && report.senderId) {
           const invoiceCandidates = await db.collection('invoices')
             .where('customerId', '==', report.senderId)
-            .limit(300)
+            .limit(200)
             .get();
           candidateInvoiceRefs = invoiceCandidates.docs.map(doc => doc.ref);
         }
