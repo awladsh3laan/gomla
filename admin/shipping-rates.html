@@ -1,7 +1,17 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>أسعار الشحن - أولاد شعلان</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="/gomla/assets/css/style.css"><style>
 .page{max-width:1000px;margin:24px auto;padding:0 16px}.hero{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;padding:22px;border-radius:16px;border-bottom:4px solid var(--gold);margin-bottom:18px}.panel{background:#fff;padding:18px;border:1px solid var(--gray-200);border-radius:12px}.row{display:grid;grid-template-columns:1.3fr 1fr 1fr .8fr 1fr;gap:10px;padding:12px;border-bottom:1px solid var(--gray-100);align-items:center}.row.head{background:var(--gray-50);font-weight:900}.row input{width:100%;padding:7px;border:1px solid var(--gray-300);border-radius:6px;font:inherit}@media(max-width:650px){.row{grid-template-columns:1fr 1fr}.row.head{display:none}}
-</style></head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-truck"></i> أسعار الشحن</h1><p>تعديل تكلفة الشحن وحد الإعفاء حسب نوع المتجر والمنطقة. لا يتم إنشاء مناطق أو أسعار افتراضية تلقائيًا.</p></section><section class="panel"><div id="ratesList">جاري تحميل الأسعار...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
+</style>  <style>
+
+/* v7.9 — Shipping rates */
+.shipping-wrap{width:min(1100px,100%);margin:18px auto;padding-inline:clamp(10px,2vw,18px)}
+.shipping-card{border-radius:16px;overflow:hidden}
+.shipping-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.shipping-form>*{min-width:0}
+@media(max-width:768px){.shipping-wrap{margin:12px auto;padding-inline:10px}.shipping-form{grid-template-columns:1fr;gap:9px}.shipping-card{border-radius:14px}.shipping-card table{min-width:580px}.shipping-card{overflow-x:auto}}
+
+  </style>
+</head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-truck"></i> أسعار الشحن</h1><p>تعديل تكلفة الشحن وحد الإعفاء حسب نوع المتجر والمنطقة. لا يتم إنشاء مناطق أو أسعار افتراضية تلقائيًا.</p></section><section class="panel"><div id="ratesList">جاري تحميل الأسعار...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/shipping-rates.html v1.0 — تعديل المستندات الموجودة فقط مع الاحتفاظ بمفاتيح المتجر والمنطقة.
 let rateUser=null,rates=[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
