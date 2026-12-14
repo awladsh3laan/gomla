@@ -11,6 +11,7 @@
 @media(max-width:700px){.salary-wrap{margin:12px auto;padding-inline:10px}.form{grid-template-columns:1fr;gap:9px}.form input,.form select{width:100%;min-width:0}.salary-list{overflow-x:auto}.salary-list table{min-width:620px}}
 
   
+@media (max-width: 768px) {
 /* v7.4 — Salary payments */
 .hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
 .panel,.salary-list{border-color:rgba(26,42,74,.08);border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
@@ -18,6 +19,8 @@
 .row{border-bottom-color:rgba(26,42,74,.07)}
 @media(max-width:700px){.hero{border-radius:16px}.panel{padding:14px;border-radius:14px}}
 
+  
+}
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-money-bill-wave"></i> صرف المرتبات</h1><p>تسجيل صرف راتب شهري كحركة مصروف معتمدة في الصندوق، ومنع تكرار صرف نفس الشهر للموظف.</p></section><section class="panel"><form id="salaryForm" class="form"><div><label>الموظف</label><select id="salaryEmployee" required><option value="">اختر الموظف</option></select></div><div><label>شهر الصرف</label><input id="salaryMonth" type="month" required></div><div><label>المبلغ</label><input id="salaryAmount" type="number" min=".01" step=".01" required></div><div><label>طريقة الدفع</label><select id="salaryMethod"><option value="cash">نقدي</option><option value="transfer">تحويل</option><option value="instapay">إنستاباي</option><option value="wallet">محفظة</option></select></div><div><button class="btn btn-primary" id="paySalaryBtn" type="submit">تسجيل صرف المرتب</button></div></form></section><section class="panel"><h3>سجل المرتبات</h3><div id="salaryList">جاري التحميل...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/salary-payments.html v1.0 — عملية الصرف تُسجل في salary_payments والصندوق داخل Transaction واحدة.
