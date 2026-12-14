@@ -2128,9 +2128,10 @@
             for (const invoice of freshInvoices) {
               if (allocationLeft <= 0.009) break;
               const invoiceTotal = Number(invoice.data.total) || 0;
-              const invoicePaid = Number(invoice.data.paidAmount) || 0;
-              const invoiceRemaining = Number.isFinite(Number(invoice.data.remainingAmount))
-                ? Number(invoice.data.remainingAmount)
+              const invoicePaid = Number(invoice.data.paidAmount ?? invoice.data.paid) || 0;
+              const storedRemaining = invoice.data.remainingAmount ?? invoice.data.remaining;
+              const invoiceRemaining = Number.isFinite(Number(storedRemaining))
+                ? Number(storedRemaining)
                 : Math.max(0, invoiceTotal - invoicePaid);
               if (invoiceRemaining <= 0.009) continue;
               const applied = Number(Math.min(allocationLeft, invoiceRemaining).toFixed(2));
