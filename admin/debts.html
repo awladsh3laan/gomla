@@ -11,6 +11,13 @@
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.debts-wrap{margin:12px auto;padding-inline:10px}.stats{gap:8px}.stats>*{padding:12px}.debts-list{overflow-x:auto}.debts-list table{min-width:620px}}
 
+  
+/* v7.4 — Debt ledger visual hierarchy */
+.hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
+.stat,.panel,.tools,.debts-list{border:1px solid rgba(26,42,74,.08);border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
+.debt{border-bottom-color:rgba(26,42,74,.07)}
+@media(max-width:650px){.hero{border-radius:16px}.panel,.tools{border-radius:14px}}
+
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-file-invoice-dollar"></i> كشف المديونيات</h1><p>عرض أرصدة العملاء المدينة وربطها بمراجعة إبلاغات السداد والفواتير وخطط الأقساط.</p></section><section class="stats"><div class="stat"><small>عدد العملاء المدينين</small><strong id="debtorsCount">0</strong></div><div class="stat"><small>إجمالي المديونيات الظاهرة</small><strong id="debtsTotal">0.00 ج.م</strong></div><div class="stat"><small>عدد الحسابات ذات الرصيد الدائن</small><strong id="creditorsCount">0</strong></div></section><section class="panel"><div class="tools"><input id="debtSearch" placeholder="بحث بالاسم أو الهاتف أو الكود..." oninput="renderDebts()"><button class="btn btn-outline" onclick="loadDebts()">تحديث</button><a class="btn btn-primary" href="/gomla/admin/financial-transactions.html">مراجعة إبلاغات السداد</a><a class="btn btn-outline" href="/gomla/admin/installments.html">متابعة الأقساط</a></div><div id="debtsList">جاري تحميل الأرصدة...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/debts.html v1.0 — كشف قراءة للمديونيات؛ السداد يتم عبر إبلاغ العميل ثم الاعتماد المالي.
