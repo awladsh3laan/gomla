@@ -328,6 +328,21 @@
       }
     }
   </style>
+  <style>
+
+/* v7.9 — Sections manager */
+.page-header{border-radius:19px}
+.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sections-list{display:flex;flex-direction:column;gap:10px}
+.section-item-card{border-radius:16px;padding:13px;min-width:0}
+.section-item-info{min-width:0;overflow-wrap:anywhere}
+.section-item-actions{display:flex;gap:7px;flex-wrap:wrap}
+.item-row-card{border-radius:13px}
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.page-header{padding:15px;border-radius:16px}.stats-grid{gap:8px}.stat-card{padding:11px}.sections-list{gap:9px}.section-item-card{padding:11px;border-radius:14px}.section-item-actions{display:grid;grid-template-columns:1fr 1fr}.section-item-actions .btn{width:100%;min-width:0}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}.modal-body{padding:13px}}
+@media(max-width:360px){.section-item-actions{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
