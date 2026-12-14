@@ -700,6 +700,19 @@
       .dh-modal-actions { padding: 14px 20px; flex-direction: column-reverse; }
     }
   </style>
+  <style>
+
+/* v7.3 — Delivery dashboard responsive */
+.dh-header{border-radius:20px;padding:clamp(16px,2vw,24px)}
+.dh-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dh-stat-card,.dh-section,.dh-order-card{border-radius:16px}
+.dh-quick-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.dh-action-btn{border-radius:15px}
+.dh-order-actions{gap:8px}
+@media(max-width:900px){.dh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dh-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.dh-header{padding:16px 13px;border-radius:17px}.dh-header-content{gap:10px}.dh-avatar{width:48px;height:48px}.dh-info{min-width:0}.dh-info h1{font-size:1.02rem}.dh-stats{gap:8px}.dh-stat-card{padding:11px 8px}.dh-stat-card .stat-number{font-size:1.05rem}.dh-quick-actions{grid-template-columns:1fr;gap:8px}.dh-action-btn{padding:11px 12px}.dh-section{border-radius:15px}.dh-section-header{padding:12px}.dh-section-body{padding:10px}.dh-order-card{padding:11px}.dh-order-actions{display:grid;grid-template-columns:1fr}.dh-order-btn{width:100%;min-height:43px}.dh-modal-overlay{align-items:flex-end;padding:8px}.dh-modal{max-height:92dvh;overflow:auto;border-radius:18px 18px 12px 12px}.dh-modal-header{padding:15px}.dh-modal-body{padding:14px}.dh-modal-actions{padding:12px;flex-direction:column-reverse}}
+
+  </style>
 </head>
 <body>
 
