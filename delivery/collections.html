@@ -656,6 +656,19 @@
       .col-order-num { justify-content: flex-start; }
     }
   </style>
+  <style>
+
+/* v7.3 — Delivery collections */
+.col-header{border-radius:19px}
+.col-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.col-stat-card,.cash-card,.col-card{border-radius:16px}
+.col-tabs-wrap{border-radius:15px}
+.col-card{padding:14px}
+.col-card-footer{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:768px){.col-header{padding:15px;border-radius:16px}.col-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.col-stat-card{padding:11px 9px}.cash-card{padding:13px}.col-tabs-wrap{overflow-x:auto}.col-tabs-wrap>*{min-width:max-content}.col-card{padding:12px;border-radius:14px}.col-card-header{gap:8px;flex-wrap:wrap}.col-card-body{gap:8px}.col-card-info{grid-template-columns:1fr 1fr;gap:8px}.col-card-footer{display:grid;grid-template-columns:1fr 1fr}.col-card-footer .btn{width:100%;min-height:42px}}
+@media(max-width:360px){.col-card-info{grid-template-columns:1fr}.col-card-footer{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
