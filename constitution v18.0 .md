@@ -16,7 +16,7 @@
 - `constitution.md` ← الدستور التاريخي v17.3
 - `firestore.rules` ← غير موجود في المستودع؛ لا يمكن إثبات نسخة Firebase المنشورة من ملفات GitHub
 - `assets/js/firebase-config.js` — رأس الملف v8.4
-- `assets/js/main.js` — رأس الملف v8.4، رغم وجود تعليقات/أقسام داخلية بإصدارات أحدث
+- `assets/js/main.js` — رأس الملف v8.10 بعد مزامنة تحصيل المندوب مع الفاتورة ومديونية العميل
 - `assets/js/public.js` v6.0
 - `cashier/sales.html` v5.0 ✅
 - `admin/dashboard.html` v1.0
