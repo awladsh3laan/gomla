@@ -3748,6 +3748,7 @@ window.searchCustomersForAutocomplete = searchCustomersForAutocomplete;
 
   let installPromptEvent = null;
   let installButton = null;
+  let installHostObserver = null;
 
   function removeInstallButton() {
     if (installButton && installButton.isConnected) {
@@ -3788,6 +3789,18 @@ window.searchCustomersForAutocomplete = searchCustomersForAutocomplete;
       }
     });
     host.appendChild(installButton);
+    if (installHostObserver) {
+      installHostObserver.disconnect();
+      installHostObserver = null;
+    }
+  }
+
+  // الهيدر وشريط الهاتف يُنشآن ديناميكيًا؛ راقب ظهورهما حتى لا يضيع حدث التثبيت المبكر.
+  if ('MutationObserver' in window && document.documentElement) {
+    installHostObserver = new MutationObserver(() => {
+      renderInstallButton();
+    });
+    installHostObserver.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   window.addEventListener('beforeinstallprompt', (event) => {
