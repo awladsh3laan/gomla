@@ -1172,12 +1172,12 @@
     // ============================================================
     function redirectByRole(role, userType) {
       if (role === ROLES.SUPER || role === ROLES.ADMIN_PLUS || role === ROLES.ADMIN) {
-        window.location.href = '/gomla/admin/home.html';
+        window.location.href = '/gomla/admin/dashboard.html';
         return;
       }
 
       if (role === ROLES.WHOLESALE) {
-        window.location.href = '/gomla/trader-home.html';
+        window.location.href = '/gomla/trader/home.html';
         return;
       }
 
@@ -1191,7 +1191,7 @@
         return;
       }
 
-      window.location.href = '/gomla/customer-home.html';
+      window.location.href = '/gomla/customer/home.html';
     }
 
     // ============================================================
