@@ -10,12 +10,15 @@
 @media(max-width:768px){.returns-wrap{margin:12px auto;padding-inline:10px}.returns-card{border-radius:14px;overflow-x:auto}.returns-table{min-width:620px}}
 
   
+@media (max-width: 768px) {
 /* v7.4 — Returns review */
 .hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
 .panel,.tools{border:1px solid rgba(26,42,74,.08);border-radius:16px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
 .row{border-bottom-color:rgba(26,42,74,.07)}
 @media(max-width:700px){.hero{border-radius:16px}.panel,.tools{border-radius:14px}}
 
+  
+}
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-undo"></i> سجل المرتجعات</h1><p>متابعة المرتجعات المعتمدة ورد المبالغ وحركات المخزون المرتبطة بها.</p></section><section class="panel"><div class="tools"><input id="returnSearch" placeholder="بحث بالعميل أو رقم الطلب..." oninput="renderReturns()"><select id="returnType" onchange="renderReturns()"><option value="">كل الأنواع</option><option value="customer">مرتجع عميل</option><option value="supplier">مرتجع مورد</option></select><button class="btn btn-outline" onclick="loadReturns()">تحديث</button></div><div id="returnsList">جاري التحميل...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/returns.html v1.0 — سجل قراءة للمرتجعات المنشأة من مسار الطلبات؛ لا ينشئ عمليات مالية جديدة.
