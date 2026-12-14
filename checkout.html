@@ -634,6 +634,18 @@
 @media(max-width:768px){.checkout-header{padding:13px 14px;gap:9px;border-radius:16px}.checkout-header .header-icon{width:42px;height:42px}.checkout-header h1{font-size:1.2rem}.checkout-layout{display:flex;flex-direction:column;gap:12px}.checkout-form-container{width:100%;order:2;border-radius:17px}.checkout-summary{width:100%;order:1;position:static;top:auto;border-radius:17px}.checkout-summary .summary-header{padding:13px 15px}.checkout-summary .summary-items{max-height:220px;padding:8px 14px}.checkout-summary .summary-details{padding:12px 14px}.checkout-section{padding:15px 13px}.checkout-section .section-header{gap:8px;margin-bottom:13px}.checkout-section .section-header h2{font-size:.98rem}.form-row{grid-template-columns:minmax(0,1fr);gap:0}.form-group{margin-bottom:12px}.form-group input,.form-group select,.form-group textarea{min-height:46px;font-size:16px}.confirm-btn{width:100%;min-height:52px}.back-to-cart{width:100%;min-height:46px}.checkout-summary .summary-row{gap:10px}.checkout-summary .summary-row .label{font-size:.84rem}.checkout-summary .summary-row .value{font-size:.9rem}}
 @media(max-width:380px){.checkout-section{padding:13px 10px}.checkout-header h1{font-size:1.08rem}.checkout-summary .summary-items{max-height:190px}}
 
+  
+/* v7.2 — Checkout visual refinement */
+.checkout-header{border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px rgba(15,26,46,.15)}
+.checkout-form-container,.checkout-summary{border:1px solid rgba(26,42,74,.08);border-radius:20px;box-shadow:0 10px 28px rgba(15,26,46,.055);background:rgba(255,255,255,.96)}
+.checkout-section{border:1px solid rgba(26,42,74,.055);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(249,250,252,.96))}
+.checkout-section .section-header{border-radius:12px}
+.form-group input,.form-group select,.form-group textarea{border-radius:12px;border-color:rgba(26,42,74,.14);transition:border-color .2s ease,box-shadow .2s ease}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.13);outline:none}
+.confirm-btn{border-radius:14px;font-weight:900;box-shadow:0 8px 20px rgba(26,42,74,.14)}
+.checkout-summary .summary-header{border-radius:14px}
+@media(max-width:768px){.checkout-form-container,.checkout-summary{border-radius:17px;box-shadow:0 7px 20px rgba(15,26,46,.05)}.checkout-section{border-radius:14px}.confirm-btn{min-height:50px}}
+
   </style>
 </head>
 <body>
