@@ -1,0 +1,24 @@
+{
+  "id": "/gomla/",
+  "name": "أولاد شعلان للمنظفات والورقيات",
+  "short_name": "أولاد شعلان",
+  "description": "متجر أولاد شعلان للمنظفات والورقيات وإدارة الطلبات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/gomla/",
+  "scope": "/gomla/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#1a2a4a",
+  "categories": ["shopping", "business"],
+  "icons": [
+    {
+      "src": "/gomla/assets/images/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon",
+      "purpose": "any"
+    }
+  ]
+}
