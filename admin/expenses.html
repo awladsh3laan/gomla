@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة المصروفات - أولاد شعلان</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/gomla/assets/css/style.css">
+  <style>
+    .exp-wrap{max-width:1100px;margin:24px auto;padding:0 16px}.exp-head{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;padding:22px;border-radius:16px;border-bottom:4px solid var(--gold);margin-bottom:18px}.exp-card{background:#fff;padding:18px;border:1px solid var(--gray-200);border-radius:12px;margin-bottom:16px}.exp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.exp-form label{display:block;font-weight:800;font-size:.85rem;margin-bottom:5px}.exp-form input,.exp-form select,.exp-form textarea{width:100%;padding:10px;border:1px solid var(--gray-300);border-radius:8px;font:inherit}.exp-form textarea{min-height:42px}.exp-list{background:#fff;border:1px solid var(--gray-200);border-radius:12px;overflow:hidden}.exp-row{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr 1fr;gap:10px;padding:12px;border-bottom:1px solid var(--gray-100);font-size:.86rem}.exp-row.head{background:var(--gray-50);font-weight:900}@media(max-width:650px){.exp-row{grid-template-columns:1fr 1fr}.exp-row.head{display:none}}
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+  <main class="exp-wrap">
+    <section class="exp-head"><h1><i class="fas fa-receipt"></i> إدارة المصروفات</h1><p>تسجيل المصروفات وإرسالها للمراجعة، ولا تؤثر على صافي الصندوق إلا بعد اعتمادها.</p></section>
+    <section class="exp-card">
+      <h3>إضافة مصروف جديد</h3>
+      <form id="expenseForm" class="exp-form">
+        <div><label for="expenseCategory">نوع المصروف</label><select id="expenseCategory" required><option value="rent">إيجار</option><option value="utilities">مرافق</option><option value="transport">نقل وشحن</option><option value="maintenance">صيانة</option><option value="supplies">مستلزمات</option><option value="other">أخرى</option></select></div>
+        <div><label for="expenseAmount">المبلغ بالجنيه</label><input id="expenseAmount" type="number" min="0.01" step="0.01" required></div>
+        <div><label for="expenseBranch">الفرع</label><select id="expenseBranch" required><option value="WH">المخزن المركزي</option><option value="TNT">طلعت حرب</option><option value="RGB">الرجبي</option></select></div>
+        <div><label for="expenseMethod">طريقة الدفع</label><select id="expenseMethod"><option value="cash">نقدي</option><option value="instapay">إنستاباي</option><option value="wallet">محفظة</option><option value="transfer">تحويل</option></select></div>
+        <div style="grid-column:1/-1"><label for="expenseDescription">البيان / سبب المصروف</label><textarea id="expenseDescription" maxlength="500" required placeholder="اكتب تفاصيل المصروف..."></textarea></div>
+        <div><button class="btn btn-primary" type="submit" id="saveExpenseBtn"><i class="fas fa-save"></i> تسجيل للمراجعة</button></div>
+      </form>
+    </section>
+    <section class="exp-card"><h3>آخر المصروفات</h3><div id="expensesList">جاري التحميل...</div></section>
+  </main>
+  <div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script>
+  <script>
+    // admin/expenses.html v1.0 — المصروف يسجل كطلب مراجعة مع حركة صندوق معلقة، ولا يعتمد تلقائيًا.
+    let expenseUser=null,expenseRows=[];
+    const fmt=n=>(Number(n)||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م';
+    const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    document.addEventListener('DOMContentLoaded',()=>{
+      const u=typeof getCurrentUser==='function'?getCurrentUser():null;
+      if(!u?.data||![ROLES.SUPER,ROLES.ADMIN_PLUS,ROLES.ADMIN].includes(u.data.role)){location.href='/gomla/admin/login.html';return;}
+      expenseUser=u.data;
+      if(![ROLES.SUPER,ROLES.ADMIN_PLUS,ROLES.ADMIN].includes(expenseUser.role))document.getElementById('expenseForm').style.display='none';
+      document.getElementById('expenseForm').addEventListener('submit',saveExpense);
+      loadExpenses();
+    });
+    async function loadExpenses(){
+      try{const snap=await db.collection('expenses').orderBy('createdAt','desc').limit(200).get();expenseRows=snap.docs.map(d=>({id:d.id,...d.data()}));renderExpenses();}
+      catch(e){console.error(e);document.getElementById('expensesList').textContent='تعذر تحميل المصروفات؛ قد تكون collection لم تُنشأ أو لا توجد صلاحية قراءة.';}
+    }
+    function renderExpenses(){
+      const host=document.getElementById('expensesList');
+      if(!expenseRows.length){host.textContent='لا توجد مصروفات مسجلة.';return;}
+      const branch={WH:'المخزن المركزي',TNT:'طلعت حرب',RGB:'الرجبي'};
+      host.innerHTML='<div class="exp-list"><div class="exp-row head"><div>التاريخ</div><div>البيان</div><div>الفرع</div><div>المبلغ</div><div>الحالة</div></div>'+expenseRows.map(x=>{
+        const d=x.createdAt?.toDate?x.createdAt.toDate():new Date(x.createdAt||0),date=Number.isNaN(d.getTime())?'—':d.toLocaleDateString('ar-EG');
+        const status=({pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض'})[x.status]||x.status||'معلق';
+        return '<div class="exp-row"><div>'+date+'</div><div>'+esc(x.description||x.category||'مصروف')+'</div><div>'+esc(branch[x.branchId]||x.branchId||'—')+'</div><div>'+fmt(x.amount)+'</div><div>'+status+'</div></div>';
+      }).join('')+'</div>';
+    }
+    async function saveExpense(event){
+      event.preventDefault();
+      const amount=Number(document.getElementById('expenseAmount').value),description=document.getElementById('expenseDescription').value.trim();
+      if(!Number.isFinite(amount)||amount<=0||!description){window.showToast?.('أدخل مبلغًا وبيانًا صحيحين','error');return;}
+      const btn=document.getElementById('saveExpenseBtn');btn.disabled=true;
+      try{
+        const expenseRef=db.collection('expenses').doc(),cashRef=db.collection('cashbox').doc('expense_'+expenseRef.id);
+        const userId=expenseUser.id||expenseUser.uid||'',now=firebase.firestore.FieldValue.serverTimestamp();
+        await db.runTransaction(async tx=>{
+          const existing=await tx.get(cashRef);if(existing.exists)throw new Error('مرجع المصروف مستخدم بالفعل');
+          const data={id:expenseRef.id,category:document.getElementById('expenseCategory').value,amount,branchId:document.getElementById('expenseBranch').value,method:document.getElementById('expenseMethod').value,description,status:'pending',cashboxEntryId:cashRef.id,createdBy:userId,createdByName:expenseUser.name||'',createdByRole:expenseUser.role,createdAt:now,reviewedBy:'',reviewedAt:null,rejectionReason:''};
+          tx.set(expenseRef,data);
+          tx.set(cashRef,{id:cashRef.id,type:'expense',category:'expense',source:'manual',branchId:data.branchId,relatedId:expenseRef.id,relatedType:'expense',amount,method:data.method,description,attachments:[],dailyCloseId:'',isOpening:false,refundOf:'',isRefund:false,status:'pending',createdBy:userId,createdByName:data.createdByName,createdByRole:data.createdByRole,approvedBy:'',approvedByName:'',approvedAt:null,createdAt:now,rejectionReason:''});
+        });
+        window.showToast?.('تم تسجيل المصروف وإرساله للاعتماد','success');event.target.reset();await loadExpenses();
+      }catch(e){console.error(e);window.showToast?.(e.message||'تعذر تسجيل المصروف','error');}
+      finally{btn.disabled=false;}
+    }
+    window.loadExpenses=loadExpenses;window.renderExpenses=renderExpenses;
+  </script>
+</body>
+</html>
