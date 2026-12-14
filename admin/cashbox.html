@@ -39,6 +39,15 @@
 @media(max-width:700px){.finance-wrap{margin:12px auto;padding-inline:10px}.finance-head{padding:16px;border-radius:16px}.finance-head h1{font-size:1.2rem}.finance-stats{gap:8px}.finance-stats .stat{padding:12px}.finance-stats .stat strong{font-size:1.12rem}.finance-tools{display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:8px}.finance-tools input,.finance-tools select{min-width:0;width:100%}.ledger{border:0;background:transparent;overflow:visible}.ledger-row:not(.header){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;margin-bottom:9px;border:1px solid var(--gray-200);border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(15,26,46,.04)}.ledger-row.header{display:none}.ledger-row>div{min-width:0;overflow-wrap:anywhere}.ledger-row>div:before{content:attr(data-label);display:block;color:var(--gray-500);font-size:.7rem;font-weight:700;margin-bottom:4px}}
 @media(max-width:360px){.finance-tools{grid-template-columns:1fr}.finance-stats .stat strong{font-size:1rem}}
 
+  
+/* v7.3 — Cashbox finance workspace */
+.finance-head{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.14)}
+.finance-stats .stat{background:linear-gradient(145deg,#fff,#fafbfd);border-color:rgba(26,42,74,.07);box-shadow:0 8px 20px rgba(15,26,46,.05)}
+.finance-tools{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(255,255,255,.9)}
+.ledger{box-shadow:0 8px 22px rgba(15,26,46,.045)}
+.ledger-row:not(.header):hover{background:#fcfaf4}
+@media(max-width:700px){.finance-head{box-shadow:0 8px 22px rgba(15,26,46,.12)}.ledger-row:not(.header){border-color:rgba(26,42,74,.08);box-shadow:0 6px 16px rgba(15,26,46,.045)}}
+
   </style>
 </head>
 <body>
