@@ -720,6 +720,22 @@
       .rr-modal-actions .btn { width: 100%; }
     }
   </style>
+  <style>
+
+/* v7.9 — Registration requests */
+.rr-header{border-radius:19px}
+.rr-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rr-tabs-wrap{overflow-x:auto;border-radius:15px}
+.rr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rr-card{border-radius:16px;min-width:0}
+.rr-card-header{gap:8px;flex-wrap:wrap}
+.rr-card-footer{display:flex;gap:8px;flex-wrap:wrap}
+.rr-actions-mini{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:1000px){.rr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.rr-header{padding:15px;border-radius:16px}.rr-stats{gap:8px}.rr-stat-card{padding:11px}.rr-tabs-wrap{padding:7px}.rr-tabs-wrap>*{min-width:max-content}.rr-grid{grid-template-columns:1fr;gap:9px}.rr-card{padding:12px;border-radius:14px}.rr-card-footer,.rr-actions-mini{display:grid;grid-template-columns:1fr 1fr}.rr-actions-mini .btn,.rr-card-footer .btn{width:100%;min-width:0}.rr-detail-section{padding:12px}.rr-modal{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}}
+@media(max-width:360px){.rr-card-footer,.rr-actions-mini{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
