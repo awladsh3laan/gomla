@@ -743,6 +743,16 @@
       .hero-image-wrap { aspect-ratio: 4/3; }
     }
   </style>
+  <style>
+
+/* v7.6 — Login gateway */
+.gateway-header{border-radius:22px}
+.gateway-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gateway-card{border-radius:18px;min-width:0}
+@media(max-width:900px){.gateway-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.gateway-header{padding:17px 13px;border-radius:17px}.gateway-cards{grid-template-columns:1fr;gap:10px}.gateway-card{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:10px;padding:13px;text-align:right}.card-icon-wrap{grid-row:span 2;width:54px;height:54px}.card-title{margin:0}.card-description{margin:0}.card-cta{grid-column:2;justify-self:start}}
+
+  </style>
 </head>
 <body>
 
