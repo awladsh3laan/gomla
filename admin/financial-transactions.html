@@ -1370,7 +1370,7 @@
           showToast('⚠️ هذه الصفحة للسوبر أدمن وأدمن بلص فقط', 'error');
         }
         setTimeout(() => {
-          window.location.href = '/gomla/admin/home.html';
+          window.location.href = '/gomla/admin/dashboard.html';
         }, 1500);
         return;
       }
@@ -2082,6 +2082,8 @@
           let userSnap = null;
           let lookupRef = null;
           let lookupSnap = null;
+          let cashboxRef = null;
+          let cashboxSnap = null;
           const shouldApplyBalance = isApprove &&
             ['customer_payment', 'trader_payment'].includes(freshReport.type);
 
@@ -2090,6 +2092,16 @@
             userRef = db.collection(COLLECTIONS.CUSTOMERS).doc(freshReport.senderId);
             userSnap = await transaction.get(userRef);
             if (!userSnap.exists) throw new Error('حساب العميل غير موجود؛ لم يتم اعتماد السداد');
+
+            // سجل الصندوق بمعرف ثابت لمنع تكرار تسجيل نفس الإبلاغ المالي.
+            cashboxRef = db.collection('cashbox').doc(`financial_notification_${report.id}`);
+            cashboxSnap = await transaction.get(cashboxRef);
+            if (cashboxSnap.exists) throw new Error('تم تسجيل هذا السداد في الصندوق بالفعل');
+
+            const outstandingBalance = Number(userSnap.data().balance) || 0;
+            if (freshAmount > outstandingBalance + 0.009) {
+              throw new Error('مبلغ الإبلاغ أكبر من المديونية الحالية؛ راجع كشف الحساب قبل الاعتماد');
+            }
 
             if (freshReport.senderRole === ROLES.WHOLESALE && freshReport.senderCode) {
               lookupRef = db.collection('trader_lookup').doc(freshReport.senderCode);
@@ -2115,6 +2127,35 @@
               balance: newBalance,
               updatedAt: serverNow
             });
+
+            // كل سداد معتمد يسجل كإيراد في الصندوق داخل نفس المعاملة.
+            transaction.set(cashboxRef, {
+              id: cashboxRef.id,
+              type: 'income',
+              category: 'other',
+              source: 'website',
+              branchId: freshReport.branchId || userSnap.data().branchId || (freshReport.senderRole === ROLES.WHOLESALE ? 'WH' : ''),
+              relatedId: report.id,
+              relatedType: 'financial_notification',
+              amount: freshAmount,
+              method: freshReport.method || 'other',
+              description: `سداد مديونية - ${freshReport.senderName || 'عميل'} - إبلاغ #${report.id.slice(-8).toUpperCase()}`,
+              attachments: freshReport.receiptUrl ? [freshReport.receiptUrl] : [],
+              dailyCloseId: '',
+              isOpening: false,
+              refundOf: '',
+              isRefund: false,
+              status: 'approved',
+              createdBy: adminId,
+              createdByName: (adminData && adminData.name) || 'غير معروف',
+              createdByRole: adminRole,
+              approvedBy: adminId,
+              approvedByName: (adminData && adminData.name) || 'غير معروف',
+              approvedAt: serverNow,
+              createdAt: serverNow,
+              rejectionReason: ''
+            });
+
             if (lookupRef && lookupSnap && lookupSnap.exists) {
               transaction.update(lookupRef, {
                 balance: newBalance,
