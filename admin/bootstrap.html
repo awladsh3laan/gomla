@@ -156,6 +156,17 @@
       .bs-btn { flex: 1; justify-content: center; }
     }
   </style>
+  <style>
+
+/* v7.8 — Admin bootstrap */
+.bs-header{border-radius:19px;padding:clamp(16px,2.5vw,24px)}
+.bs-section{border-radius:17px;overflow:hidden;margin-bottom:14px}
+.bs-card{border-radius:15px;min-width:0}
+.bs-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:768px){.bs-header{padding:15px;border-radius:16px}.bs-section{border-radius:14px}.bs-card{padding:13px}.bs-card-head{gap:8px;flex-wrap:wrap}.bs-card-actions{display:grid;grid-template-columns:1fr 1fr}.bs-card-actions .btn{width:100%;min-width:0}}
+@media(max-width:360px){.bs-card-actions{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
