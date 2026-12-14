@@ -1213,6 +1213,19 @@
   color: var(--text-light);
 }
   </style>
+  <style>
+
+/* v7.4 — POS interaction polish */
+.pos-header{border-radius:18px;box-shadow:0 10px 28px rgba(15,26,46,.14)}
+.pos-header-actions .btn,.desktop-tab,.cart-actions button,.sidebar-action-btn{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:12px}
+.stat-card,.step-card,.sale-type-card,.type-option-card,.ops-card{border-radius:15px}
+.product-card{border-radius:14px;min-width:0}
+.product-card .product-img{border-radius:11px}
+.modal-content{border-radius:18px;max-height:calc(100dvh - 24px);overflow:auto}
+@media(max-width:768px){.container{padding:9px}.pos-header{padding:13px;border-radius:15px}.pos-header-inner{gap:8px}.pos-header-left{min-width:0}.pos-header-icon{width:40px;height:40px}.pos-header h1{font-size:1rem}.pos-header-actions{gap:5px}.pos-header-actions .btn{min-height:40px;padding:7px 10px}.stats-grid{gap:7px}.stat-card{padding:9px}.stat-value{font-size:.92rem}.desktop-tabs{overflow-x:auto}.products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product-card{padding:8px;min-height:0}.product-img{aspect-ratio:1}.product-name{font-size:.76rem}.modal-content{width:100%;max-width:560px;border-radius:18px}.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cart-sheet{border-radius:20px 20px 0 0}}
+@media(max-width:380px){.pos-header-actions .btn{padding:6px 8px;font-size:.72rem}.products-grid{gap:6px}.product-card{padding:7px}.modal-actions{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
