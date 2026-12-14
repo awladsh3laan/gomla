@@ -1732,7 +1732,7 @@ async function handleSubmit(event) {
       paymentStatus: paymentStatus,
       paid: 0,
       remaining: roundedTotal,
-      invoiceGenerated: false,
+      invoiceGenerated: true,
       invoiceId: '',
       balanceApplied: false,
       balanceAppliedAt: null,
@@ -1747,6 +1747,7 @@ async function handleSubmit(event) {
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحقق والحجز...';
 
     let orderRef = null;
+    const invoiceRef = db.collection('invoices').doc();
 
     await db.runTransaction(async (t) => {
       // ===== المرحلة A: قراءة كل المنتجات أولاً =====
@@ -1852,11 +1853,40 @@ async function handleSubmit(event) {
 
       t.set(orderRef, {
         ...orderData,
+        invoiceId: invoiceRef.id,
         reserved: true,
         reservedAt: firebase.firestore.FieldValue.serverTimestamp(),
         released: false,
         releasedAt: null,
         releaseReason: ''
+      });
+
+      // إنشاء فاتورة أولية مرتبطة بالطلب فور حفظه؛ لا تسجل إيرادًا قبل تأكيد التحصيل.
+      t.set(invoiceRef, {
+        id: invoiceRef.id,
+        orderId: orderRef.id,
+        orderNumber: orderRef.id.slice(-8).toUpperCase(),
+        customerId: orderData.customerId,
+        customerName: orderData.customerName,
+        customerPhone: orderData.customerPhone,
+        customerAddress: orderData.deliveryAddress || orderData.customerAddress || '',
+        branchId: orderData.branchId,
+        storeType: orderData.storeType,
+        items: orderData.items,
+        subtotal: orderData.subtotal,
+        shippingCost: orderData.shippingCost,
+        discount: 0,
+        total: orderData.total,
+        paidAmount: 0,
+        remainingAmount: orderData.total,
+        paymentMethod: orderData.paymentMethod,
+        paymentStatus: orderData.paymentStatus,
+        status: 'unpaid',
+        source: 'website',
+        notes: orderData.notes || '',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdBy: checkoutUserId || 'guest',
+        createdByName: orderData.customerName || 'زائر'
       });
     });
 
