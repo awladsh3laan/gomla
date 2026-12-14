@@ -1949,7 +1949,7 @@ function loadMobileTopBar() {
         </button>
       </div>
       <div class="mobile-top-bar-center">
-        <a href="/gomla/" class="mobile-logo"><span>أولاد شعلان</span></a>
+        <a href="/gomla/" class="mobile-logo" aria-label="العودة إلى الصفحة الرئيسية"><img src="https://i.ibb.co/XZNXCc42/Picsart-26-09-08-05-57-16-385.png" alt="" onerror="this.style.display='none'"><span>أولاد شعلان</span></a>
       </div>
       <div class="mobile-top-bar-right">
         <button class="top-bar-btn" onclick="toggleNotifications()" title="إشعارات">
