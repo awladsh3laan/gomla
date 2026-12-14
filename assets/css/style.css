@@ -1,6 +1,6 @@
 /* ============================================================
 🎨 style.css - الستايل الموحد للمشروع
-الإصدار: 7.2
+الإصدار: 7.3
 آخر تحديث: 2026-12-14
 ============================================================ */
 @media (max-width: 768px) and (pointer: coarse) {
@@ -6223,5 +6223,126 @@ a {
 
   .modal-overlay .modal-actions .btn {
     min-width: 0;
+  }
+}
+
+
+/* ============================================================
+   7️⃣ Unified App Surface — v7.3
+   طبقة تحسين مشتركة لتوحيد البطاقات والنماذج والأزرار والنوافذ
+   تُستخدم عبر صفحات المتجر والإدارة والمالية والتشغيل والحسابات.
+   لا تغيّر مصادر البيانات أو سلوك الصلاحيات أو دورة العمل.
+============================================================ */
+
+:root {
+  --app-surface: rgba(255, 255, 255, 0.94);
+  --app-surface-soft: rgba(248, 250, 252, 0.92);
+  --app-border: rgba(26, 42, 74, 0.085);
+  --app-shadow: 0 10px 28px rgba(15, 26, 46, 0.055);
+  --app-shadow-hover: 0 16px 36px rgba(15, 26, 46, 0.10);
+  --app-glass: rgba(255, 255, 255, 0.76);
+}
+
+/* Shared content surfaces — only matching existing component classes. */
+:where(
+  .card,
+  .dashboard-card,
+  .section-card,
+  .customer-section,
+  .db-section,
+  .finance-tools,
+  .ledger,
+  .cart-summary,
+  .checkout-form-container,
+  .checkout-summary,
+  .or-card,
+  .cust-card,
+  .dh-section,
+  .do-card
+) {
+  border-color: var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+/* Buttons keep their original colors and actions; this only harmonizes shape and motion. */
+:where(
+  .btn,
+  .btn-primary,
+  .btn-outline,
+  .btn-gold,
+  .btn-danger,
+  .btn-success,
+  .sidebar-action-btn,
+  .mobile-tab-btn,
+  .mobile-bottom-tab
+) {
+  border-radius: 12px;
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+}
+
+:where(
+  .btn,
+  .btn-primary,
+  .btn-outline,
+  .btn-gold,
+  .btn-danger,
+  .btn-success
+):focus-visible {
+  outline: 3px solid rgba(201, 168, 76, .42);
+  outline-offset: 2px;
+}
+
+/* Form controls share a predictable focus state without changing their values or validation. */
+:where(input, select, textarea) {
+  accent-color: var(--gold-dark);
+}
+
+:where(input, select, textarea):focus-visible {
+  outline: 2px solid rgba(201, 168, 76, .62);
+  outline-offset: 1px;
+}
+
+/* Dialogs use one depth and radius language across administrative and customer pages. */
+:where(.modal-content, .search-modal, .dh-modal, .session-notice-box) {
+  border: 1px solid rgba(255, 255, 255, .18);
+  box-shadow: 0 22px 60px rgba(8, 18, 38, .20);
+}
+
+:where(.modal-header, .search-modal-header) {
+  border-bottom-color: rgba(201, 168, 76, .22);
+}
+
+/* Respect reduced-motion preferences across the shared application shell. */
+@media (prefers-reduced-motion: reduce) {
+  :where(.btn, .card, .dashboard-card, .section-card, .product-card, .qa-card, .tile) {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Compact app spacing on phones while preserving each page's own information hierarchy. */
+@media (max-width: 768px) {
+  :where(.page-content, .home-page) {
+    min-width: 0;
+  }
+
+  :where(.page-content, .home-page) > .container {
+    max-width: 100%;
+  }
+
+  :where(.section-header, .db-section-header, .dh-section-header) {
+    gap: 9px;
+  }
+
+  :where(.modal-content, .search-modal, .dh-modal) {
+    max-width: calc(100vw - 16px);
+  }
+}
+
+@media (max-width: 420px) {
+  :where(.btn, .btn-primary, .btn-outline, .btn-gold) {
+    letter-spacing: 0;
   }
 }
