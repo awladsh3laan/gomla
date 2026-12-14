@@ -12,6 +12,7 @@ body{background:#f4f6fa}.inv-shell{max-width:1050px;margin:25px auto;padding:0 1
 @media print{.invoice-wrap{width:100%;margin:0;padding:0}.invoice{box-shadow:none!important;border:0!important;border-radius:0!important}}
 
   
+@media (max-width: 768px) {
 /* v7.3 — Printable invoice screen */
 .inv-shell{border:1px solid rgba(26,42,74,.08);border-radius:18px;box-shadow:0 12px 30px rgba(15,26,46,.07);overflow:hidden}
 .inv-top{border-bottom:1px solid rgba(201,168,76,.3)}
@@ -19,6 +20,8 @@ body{background:#f4f6fa}.inv-shell{max-width:1050px;margin:25px auto;padding:0 1
 @media(max-width:768px){.inv-shell{border-radius:14px}.inv-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
 @media print{.inv-shell{box-shadow:none;border:0;border-radius:0}}
 
+  
+}
   </style>
 </head><body><main class="inv-shell"><section class="inv-top"><div><h1><i class="fas fa-file-invoice"></i> تفاصيل الفاتورة</h1><small id="invoiceLabel">جاري تحميل الفاتورة...</small></div><div class="inv-actions"><button onclick="previewInvoice()"><i class="fas fa-eye"></i> معاينة</button><button class="secondary" onclick="printInvoice()"><i class="fas fa-print"></i> طباعة</button><button onclick="history.back()"><i class="fas fa-arrow-right"></i> رجوع</button></div></section><section class="inv-summary"><div class="inv-grid"><div><small>العميل</small><strong id="customerName">—</strong></div><div><small>رقم الطلب</small><strong id="orderNumber">—</strong></div><div><small>الإجمالي</small><strong id="invoiceTotal">0.00 ج.م</strong></div><div><small>المدفوع</small><strong id="invoicePaid">0.00 ج.م</strong></div><div><small>المتبقي</small><strong id="invoiceRemaining">0.00 ج.م</strong></div><div><small>الحالة</small><strong id="invoiceStatus">—</strong></div></div></section><section id="invoiceItems" class="inv-summary">جاري تحميل الأصناف...</section></main><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script src="/gomla/assets/js/invoice-print.js"></script><script>
 // invoice.html v1.0 — عرض وطباعة فاتورة Firestore نفسها للعميل والإدارة.
