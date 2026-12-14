@@ -633,7 +633,8 @@
         const statusLabels = { paid: 'مدفوعة', unpaid: 'غير مدفوعة', cancelled: 'ملغاة' };
         const statusClass = invoice.status || 'unpaid';
         const dateStr = invoice.date || (invoice.createdAt ? formatDate(invoice.createdAt) : '');
-        const paymentLabel = invoice.paymentMethod === 'cash' ? 'نقدي' : 'تقسيط';
+        const paymentLabels = { cash: 'نقدي', credit: 'آجل / أقساط', instapay: 'إنستاباي', wallet: 'محفظة إلكترونية', transfer: 'تحويل بنكي' };
+        const paymentLabel = paymentLabels[invoice.paymentMethod] || invoice.paymentMethod || 'غير محدد';
 
         html += `
           <tr>
