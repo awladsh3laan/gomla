@@ -4117,7 +4117,8 @@
           throw new Error('يوجد خطة بالفعل');
         }
 
-        const total = o.total || 0;
+        const total = Math.max(0, (Number(o.total) || 0) - (Number(o.paid) || 0));
+        if (total <= 0) throw new Error('لا توجد مديونية متبقية لإنشاء خطة أقساط');
         const cfg = window.CREDIT_CONFIG;
         const count = cfg.INSTALLMENTS_PER_DAYS[days] || 2;
         const baseAmount = Math.floor(total / count);
@@ -4150,8 +4151,8 @@
           const freshOrder = freshOrderSnap.data();
           if (freshOrder.installmentPlanId) throw new Error('تم إنشاء خطة أقساط لهذا الطلب بالفعل');
           if (freshOrder.status === 'cancelled' || freshOrder.status === 'rejected') throw new Error('لا يمكن إنشاء خطة لطلب ملغي أو مرفوض');
-          const freshTotal = Number(freshOrder.total) || 0;
-          if (freshTotal <= 0 || Math.abs(freshTotal - total) > 0.009) throw new Error('تغير إجمالي الطلب؛ أعد تحميل الطلب قبل إنشاء الخطة');
+          const freshTotal = Math.max(0, (Number(freshOrder.total) || 0) - (Number(freshOrder.paid) || 0));
+          if (freshTotal <= 0 || Math.abs(freshTotal - total) > 0.009) throw new Error('تغير المتبقي على الطلب؛ أعد تحميل الطلب قبل إنشاء الخطة');
           t.set(planRef, {
             id: planRef.id,
             customerId: freshOrder.customerId || null,
@@ -4176,9 +4177,9 @@
           t.update(ref, {
             installmentPlanId: planRef.id,
             installmentSchedule: schedule,
-            installmentPaidAmount: 0,
+            installmentPaidAmount: Number(freshOrder.paid) || 0,
             installmentRemaining: freshTotal,
-            paymentStatus: 'unpaid',
+            paymentStatus: (Number(freshOrder.paid) || 0) > 0 ? 'partial' : 'unpaid',
             updatedAt: now
           });
         });
