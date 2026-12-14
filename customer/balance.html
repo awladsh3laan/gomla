@@ -787,6 +787,20 @@
       .statement-item .si-icon { width: 36px; height: 36px; font-size: 0.9rem; }
     }
   </style>
+  <style>
+
+/* v7.6 — Customer balance */
+.balance-header{border-radius:20px}
+.balance-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.main-balance-card,.statement-card{border-radius:17px}
+.balance-tabs{display:flex;gap:7px;overflow-x:auto}
+.balance-tab{flex:0 0 auto;min-height:42px;border-radius:11px}
+.statement-list{display:flex;flex-direction:column;gap:8px}
+.statement-item{border-radius:13px;min-width:0}
+@media(max-width:900px){.balance-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.balance-header{padding:15px;border-radius:16px}.balance-header-content{gap:10px;flex-wrap:wrap}.main-balance-card{padding:16px}.balance-stats{gap:8px}.balance-stat-card{padding:11px 9px}.balance-tabs{overflow-x:auto;padding:7px}.statement-card{border-radius:14px}.statement-card-header{padding:12px}.statement-item{padding:11px;gap:8px;flex-wrap:wrap}.modal-content{width:min(100%,560px);max-height:calc(100dvh - 20px);overflow:auto;border-radius:18px}}
+
+  </style>
 </head>
 <body>
 
