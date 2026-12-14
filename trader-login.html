@@ -1203,7 +1203,7 @@
 
         // 11) التوجيه
         setTimeout(() => {
-          window.location.href = '/gomla/trader-home.html';
+          window.location.href = '/gomla/trader/home.html';
         }, 1200);
 
       } catch (error) {
@@ -1237,11 +1237,11 @@
     // ============================================================
     function redirectByRole(role) {
       if (role === ROLES.SUPER || role === ROLES.ADMIN_PLUS || role === ROLES.ADMIN) {
-        window.location.href = '/gomla/admin/home.html';
+        window.location.href = '/gomla/admin/dashboard.html';
         return;
       }
       if (role === ROLES.WHOLESALE) {
-        window.location.href = '/gomla/trader-home.html';
+        window.location.href = '/gomla/trader/home.html';
         return;
       }
       if (role === ROLES.CASHIER) {
@@ -1253,7 +1253,7 @@
         return;
       }
       if (role === ROLES.RETAIL) {
-        window.location.href = '/gomla/customer-home.html';
+        window.location.href = '/gomla/customer/home.html';
       }
     }
 
