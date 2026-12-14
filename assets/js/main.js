@@ -1,7 +1,7 @@
 // ============================================================
-// 🧠 main.js — v8.12 (Mobile app header + notification panels)
+// 🧠 main.js — v8.13 (Role-aware storefront visibility + mobile app header)
 // 📌 الملف الموحد للدوال الأساسية
-// الإصدار: 8.12
+// الإصدار: 8.13
 // آخر تحديث: 2026-12-14
 // UI: app-style mobile header, responsive notification panels, PWA manifest + safe service-worker registration.
 // Phase 2: transaction-safe 3-hour reservation release; retail cart no longer trusts global stockQuantity.
@@ -101,6 +101,39 @@ function isWholesale() {
     user.type === 'customer' &&
     user.data.role === ROLES.WHOLESALE
   );
+}
+
+// يحدد الأدوار التي يسمح لها برؤية متجر الجملة وروابطه في الواجهة.
+function canAccessWholesaleStore() {
+  return [
+    ROLES.WHOLESALE,
+    ROLES.ADMIN,
+    ROLES.ADMIN_PLUS,
+    ROLES.SUPER,
+    ROLES.CASHIER
+  ].includes(getUserRole());
+}
+
+// الصفحة الرئيسية لا تعرض رابط الجملة افتراضيًا؛ يُضاف فقط بعد التحقق من الدور.
+function renderHomeStoreCards() {
+  const slot = document.getElementById('wholesale-store-card-slot');
+  if (!slot) return;
+
+  if (!canAccessWholesaleStore()) {
+    slot.replaceChildren();
+    slot.hidden = true;
+    return;
+  }
+
+  slot.hidden = false;
+  slot.innerHTML = `
+    <a href="/gomla/store-wholesale.html" class="store-card wholesale-store-card">
+      <div class="store-icon"><i class="fas fa-store"></i></div>
+      <div class="store-title">متجر الجملة</div>
+      <div class="store-desc">للتجار والإدارة — أسعار وتشكيلات الجملة</div>
+      <div class="store-btn"><i class="fas fa-arrow-left"></i> دخول المتجر</div>
+    </a>
+  `;
 }
 
 function isRetail() {
@@ -1558,11 +1591,13 @@ function updateHeader() {
     }
 
     updateHeaderButtons(user.data.role);
+    renderHomeStoreCards();
   } else if (guest) {
     guest.style.display = 'flex';
     if (um) {
       um.style.display = 'none';
     }
+    renderHomeStoreCards();
   }
 }
 
