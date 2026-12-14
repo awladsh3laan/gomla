@@ -6,7 +6,7 @@
   <title>أولاد شعلان للمنظفات والورقيات</title>
 
   <!-- ===== SEO ===== -->
-  <meta name="description" content="متجر أولاد شعلان للمنظفات والورقيات - جملة وقطاعي">
+  <meta name="description" content="أولاد شعلان للمنظفات والورقيات - تسوق منتجات القطاعي والعروض وخدمات العملاء">
   <meta name="theme-color" content="#1a2a4a">
   <meta name="google-site-verification" content="eaN3dVnBTBHPYHYlyf5n2PQJ1xbmgLVB6euhe022NlI" />
 
@@ -26,14 +26,14 @@
   <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.0/dist/browser-image-compression.js"></script>
   <style>
 
-/* v7.10 — Public home page */
+/* v7.11 — Public home page: retail-first storefront */
 .home-section,.stores-section,.products-section,.offers-section,.about-section,.contact-section{margin-block:clamp(18px,3vw,32px)}
-.stores-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.store-card,.about-card,.contact-card{border-radius:18px;min-width:0}
+.stores-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.store-card,.about-card,.contact-card{border-radius:20px;min-width:0}\n.store-card{position:relative;overflow:hidden;padding:22px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(247,244,235,.92));border:1px solid rgba(201,168,76,.24);box-shadow:0 12px 30px rgba(26,42,74,.08);transition:transform .25s ease,box-shadow .25s ease}\n.store-card:hover{transform:translateY(-4px);box-shadow:0 18px 38px rgba(26,42,74,.14)}\n.store-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}\n.store-card .store-icon{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,var(--navy),var(--navy-light));color:var(--gold);font-size:1.45rem;margin-bottom:14px}\n.store-card .store-title{font-size:1.15rem;font-weight:900;color:var(--navy);margin-bottom:6px}\n.store-card .store-desc{color:var(--gray-600);line-height:1.7;font-size:.9rem}\n.store-card .store-btn{display:inline-flex;align-items:center;gap:8px;margin-top:15px;padding:9px 15px;border-radius:999px;background:linear-gradient(135deg,var(--gold),var(--gold-dark));color:var(--navy);font-weight:800;font-size:.84rem}
 .contact-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .section-header{gap:12px;flex-wrap:wrap}
 @media(max-width:900px){.contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:768px){.stores-grid{grid-template-columns:1fr;gap:10px}.store-card{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:10px;padding:13px;border-radius:15px}.store-card img{width:76px;height:76px;object-fit:contain}.contact-grid{grid-template-columns:1fr;gap:9px}.contact-card{padding:14px}.about-content{padding:14px}.section-header{align-items:flex-start}.slider-section{margin-bottom:15px}}
+@media(max-width:768px){.stores-grid{grid-template-columns:1fr;gap:10px}.store-card{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:8px 12px;padding:14px;border-radius:17px}.store-card .store-icon{width:52px;height:52px;margin:0;grid-row:span 3;border-radius:15px}.store-card .store-title{margin:0;font-size:1rem}.store-card .store-desc{font-size:.8rem}.store-card .store-btn{margin:2px 0 0;padding:7px 12px;justify-self:start}.store-card img{width:76px;height:76px;object-fit:contain}.contact-grid{grid-template-columns:1fr;gap:9px}.contact-card{padding:14px}.about-content{padding:14px}.section-header{align-items:flex-start}.slider-section{margin-bottom:15px}}
 
   </style>
 </head>
@@ -85,20 +85,8 @@
       <section class="home-section stores-section" id="stores-section">
         <div class="stores-grid">
           
-          <!-- متجر الجملة -->
-          <a href="/gomla/store-wholesale.html" class="store-card">
-            <div class="store-icon">
-              <i class="fas fa-store"></i>
-            </div>
-            <div class="store-title">متجر الجملة</div>
-            <div class="store-desc">
-              للتجار والسوبر أدمن والأدمن فقط — أسعار خاصة بالجملة
-            </div>
-            <div class="store-btn">
-              <i class="fas fa-sign-in-alt"></i>
-              دخول المتجر
-            </div>
-          </a>
+          <!-- متجر الجملة يُضاف ديناميكيًا للأدوار المصرح لها فقط عبر main.js -->
+          <div id="wholesale-store-card-slot" hidden></div>
 
           <!-- متجر القطاعي -->
           <a href="/gomla/store-retail.html" class="store-card">
