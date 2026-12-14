@@ -625,6 +625,17 @@
       .values-grid { grid-template-columns: 1fr; }
     }
   </style>
+  <style>
+
+/* v7.5 — About page */
+.about-hero{border-radius:22px;padding:clamp(20px,4vw,42px)}
+.vision-grid,.values-grid,.why-grid,.services-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.vision-card,.value-card,.why-card,.service-card{border-radius:17px;min-width:0}
+.story-section,.stats-section,.cta-section{border-radius:19px}
+@media(max-width:900px){.vision-grid,.values-grid,.why-grid,.services-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.about-hero{padding:20px 14px;border-radius:17px}.about-hero-inner{gap:12px;flex-direction:column;text-align:center}.vision-grid,.values-grid,.why-grid,.services-grid{grid-template-columns:1fr;gap:9px}.vision-card,.value-card,.why-card,.service-card{padding:14px}.story-content{padding:14px}.stats-section{padding:15px}.cta-section{padding:18px 13px}}
+
+  </style>
 </head>
 <body>
 
