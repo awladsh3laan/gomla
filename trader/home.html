@@ -145,6 +145,18 @@
       .welcome-header-content .welcome-text h1 { font-size: 1.05rem; }
     }
   </style>
+  <style>
+
+/* v7.6 — Trader portal */
+.welcome-header{background:linear-gradient(135deg,#0f1a2e 0%,#1a2a4a 58%,#2d3f63 100%);border-radius:22px;border-bottom:3px solid var(--gold);box-shadow:0 12px 32px rgba(15,26,46,.18)}
+.customer-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.customer-stat-card,.quick-access-card,.balance-card{border-radius:17px}
+.quick-access-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+@media(max-width:1000px){.customer-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-access-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){.welcome-header{padding:19px 15px;margin-bottom:15px;border-radius:17px}.welcome-header-content{gap:12px}.customer-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:15px}.customer-stat-card{padding:12px 9px}.quick-access-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.quick-access-card{padding:13px 10px}.customer-section{border-radius:16px;margin-bottom:13px}.section-header{padding:12px 14px}.section-body{padding:12px}.balance-card{padding:16px}}
+@media(max-width:360px){.quick-access-grid{grid-template-columns:1fr}.customer-stats-grid{gap:7px}}
+
+  </style>
 </head>
 <body>
 
