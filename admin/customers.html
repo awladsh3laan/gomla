@@ -731,6 +731,16 @@
 @media(max-width:768px){.cm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cm-grid{grid-template-columns:1fr;gap:10px}.cust-card{padding:13px;border-radius:15px}.cust-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cust-action-btn{width:100%;min-width:0}.cm-form-row{grid-template-columns:1fr;gap:0}.cm-header{padding:16px;border-radius:17px}.modal-content{width:min(100%,560px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:18px}}
 @media(max-width:380px){.cust-actions{grid-template-columns:1fr}.cm-stats{gap:7px}}
 
+  
+/* v7.3 — Customer directory visual refinement */
+.cm-header{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.14)}
+.cm-stat-card,.cust-card{border:1px solid rgba(26,42,74,.07);background:linear-gradient(145deg,#fff,#fafbfd);box-shadow:0 8px 22px rgba(15,26,46,.05)}
+.cust-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.cust-card:hover{transform:translateY(-2px);border-color:rgba(201,168,76,.45);box-shadow:0 14px 28px rgba(15,26,46,.09)}
+.cm-toolbar{border:1px solid rgba(26,42,74,.07);border-radius:15px;background:rgba(255,255,255,.9);box-shadow:0 7px 20px rgba(15,26,46,.04)}
+.modal-content{border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 60px rgba(15,26,46,.22)}
+@media(max-width:768px){.cm-header{box-shadow:0 8px 22px rgba(15,26,46,.12)}.cust-card{border-radius:14px}.cm-toolbar{border-radius:13px}}
+
   </style>
 </head>
 <body>
