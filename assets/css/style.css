@@ -6087,3 +6087,141 @@ a {
     flex-basis: 33px;
   }
 }
+
+
+/* ============================================================
+   🪟 Universal Mobile Modal System — orders, details and forms
+   طبقة موحدة لنوافذ الطلبات والتفاصيل والنماذج على الهاتف.
+   ============================================================ */
+@media (max-width: 768px) {
+  .modal-overlay.show {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(10px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: rgba(10, 20, 38, .58);
+    -webkit-backdrop-filter: blur(8px) saturate(125%);
+    backdrop-filter: blur(8px) saturate(125%);
+  }
+
+  .modal-overlay .modal-content {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 620px);
+    max-width: 100%;
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: 0;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.72);
+    border-radius: 17px;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 24px 70px rgba(8,18,38,.28);
+  }
+
+  .modal-overlay .modal-header {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, rgba(26,42,74,.98), rgba(42,61,96,.96));
+    color: #fff;
+    border-bottom: 1px solid rgba(201,168,76,.38);
+  }
+
+  .modal-overlay .modal-header :where(h2, h3, h4) {
+    min-width: 0;
+    margin: 0;
+    color: inherit;
+    font-size: .96rem;
+    line-height: 1.4;
+  }
+
+  .modal-overlay .modal-close {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.24);
+    color: #fff;
+    background: rgba(255,255,255,.12);
+  }
+
+  .modal-overlay .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    padding: 13px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-overlay .modal-actions {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 13px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.94);
+    border-top: 1px solid rgba(26,42,74,.10);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+
+  .modal-overlay .modal-actions .btn {
+    min-width: 92px;
+    min-height: 38px;
+    flex: 0 1 auto;
+    padding: 7px 12px;
+    font-size: .8rem;
+  }
+
+  .modal-overlay .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .modal-overlay :where(input, select, textarea) {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .modal-overlay.show {
+    padding-inline: 6px;
+  }
+
+  .modal-overlay .modal-content {
+    border-radius: 14px;
+  }
+
+  .modal-overlay .modal-header {
+    padding: 10px 12px;
+  }
+
+  .modal-overlay .modal-body {
+    padding: 10px;
+  }
+
+  .modal-overlay .modal-actions {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .modal-overlay .modal-actions .btn {
+    min-width: 0;
+  }
+}
