@@ -111,7 +111,7 @@
             tx.update(orderRef,{installmentPaidAmount:orderPaid,installmentRemaining:orderRemaining,paid:orderPaid,remaining:orderRemaining,paymentStatus:orderRemaining<=0.009?'paid':'partial',updatedAt:now});
           }
           if(invoiceRef&&invoiceSnap?.exists){
-            const invoice=invoiceSnap.data(),invoicePaid=Number(((Number(invoice.paidAmount)||0)+amount).toFixed(2));
+            const invoice=invoiceSnap.data(),invoicePaid=Number(((Number(invoice.paidAmount??invoice.paid)||0)+amount).toFixed(2));
             const invoiceRemaining=Number(Math.max(0,(Number(invoice.total)||0)-invoicePaid).toFixed(2));
             tx.update(invoiceRef,{paidAmount:invoicePaid,remainingAmount:invoiceRemaining,paid:invoicePaid,remaining:invoiceRemaining,paymentStatus:invoiceRemaining<=0.009?'paid':'partial',status:invoiceRemaining<=0.009?'paid':'unpaid',updatedAt:now});
           }
