@@ -3036,15 +3036,20 @@
           if (o.paymentStatus === 'paid') {
             throw new Error('مدفوع بالفعل');
           }
-          if (o.invoiceGenerated) {
-            throw new Error('الفاتورة موجودة');
-          }
           if (o.installmentPlanId) {
             throw new Error('مرتبط بأقساط');
           }
 
           const now = firebase.firestore.FieldValue.serverTimestamp();
           const branchId = o.branchId || 'RGB';
+          // استخدم الفاتورة الأولية المنشأة عند الطلب بدل إنشاء فاتورة مكررة.
+          invoiceRef = o.invoiceId
+            ? db.collection('invoices').doc(o.invoiceId)
+            : db.collection('invoices').doc();
+          const existingInvoiceSnap = await t.get(invoiceRef);
+          if (existingInvoiceSnap.exists && existingInvoiceSnap.data().orderId !== orderId) {
+            throw new Error('معرّف الفاتورة مرتبط بطلب آخر');
+          }
 
           if (o.customerId && o.balanceApplied) {
             const custRef = db.collection('customers').doc(o.customerId);
@@ -3082,7 +3087,7 @@
             createdAt: now,
             createdBy: orState.adminId,
             createdByName: orState.adminName
-          });
+          }, { merge: true });
 
           // إدخال في الصندوق
           const cbRef = db.collection('cashbox').doc();
