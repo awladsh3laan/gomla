@@ -626,6 +626,19 @@
 .register-header{padding:clamp(16px,3vw,26px)}
 @media(max-width:768px){.register-card{width:100%;border-radius:16px}.register-header{padding:16px}.register-header h1{font-size:1.25rem}.register-card form{padding:15px}.form-row{grid-template-columns:1fr;gap:0}.form-group input,.form-group select{min-height:47px;font-size:16px}}
 
+  
+/* v7.8 — Unified role login experience */
+.login-card{border:1px solid rgba(255,255,255,.2);border-radius:24px;overflow:hidden;box-shadow:0 24px 60px rgba(15,26,46,.18)}
+.login-image-panel{background-position:center;background-size:cover}
+.login-form-panel{background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.form-header .icon-wrap{border-radius:17px;box-shadow:0 8px 20px rgba(15,26,46,.1)}
+.form-group input,.form-group select{border-radius:12px;min-height:46px}
+.password-wrapper input{border-radius:12px}
+.login-btn{border-radius:13px;min-height:48px;font-weight:900;box-shadow:0 9px 20px rgba(26,42,74,.14)}
+.back-link{border-radius:12px}
+@media(max-width:768px){.login-card{border-radius:19px;box-shadow:0 14px 36px rgba(15,26,46,.14)}.login-form-panel{padding:clamp(18px,5vw,26px)}.login-btn{min-height:46px}}
+@media(max-width:420px){.login-card{border-radius:16px}.form-header h1{font-size:1.25rem}.login-form-panel{padding:17px 14px}}
+
   </style>
 </head>
 <body>
