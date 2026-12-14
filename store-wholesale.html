@@ -205,6 +205,23 @@
 @media(max-width:768px){.products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.categories-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.product-card .product-image{height:clamp(118px,34vw,160px);padding:8px}.product-card .product-body{padding:10px;gap:6px}.product-card .product-name{font-size:.88rem;min-height:2.8em}.product-card .product-price{font-size:.88rem}.category-card{padding:12px 6px}.category-card h4{font-size:.82rem}.category-card span{font-size:.7rem}.brand-hero-wholesale{padding:28px 15px;margin-bottom:18px;border-radius:18px}}
 @media(max-width:380px){.products-grid{gap:8px}.product-card .product-body{padding:8px}.product-card .product-image{height:118px}.product-card .product-name{font-size:.82rem}.categories-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+  
+/* v7.2 — Wholesale storefront app experience */
+.brand-hero-wholesale{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);border-radius:23px;box-shadow:0 18px 42px rgba(15,26,46,.2)}
+.brand-hero-wholesale-content{max-width:1080px;gap:clamp(18px,3vw,38px)}
+.brand-hero-wholesale-feature{background:rgba(255,255,255,.09);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:rgba(255,255,255,.17);border-radius:14px}
+.discounts-section{border:1px solid rgba(201,168,76,.2);border-radius:19px;box-shadow:0 10px 28px rgba(15,26,46,.055)}
+.products-grid{align-items:stretch}
+.product-card{border:1px solid rgba(26,42,74,.08);border-radius:19px;overflow:hidden;background:rgba(255,255,255,.95);box-shadow:0 8px 24px rgba(15,26,46,.055);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.product-card:hover{transform:translateY(-4px);border-color:rgba(201,168,76,.5);box-shadow:0 16px 34px rgba(15,26,46,.11)}
+.product-card .product-image{background:linear-gradient(145deg,#fbfaf6,#f2f4f7);padding:12px}
+.product-card .product-body{gap:8px}
+.product-card .product-name{font-weight:800;line-height:1.5}
+.product-card .product-price{font-weight:900;color:var(--navy)}
+.category-card{border:1px solid rgba(26,42,74,.08);border-radius:17px;background:rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(15,26,46,.045)}
+@media(max-width:768px){.brand-hero-wholesale{padding:20px 14px;margin-bottom:16px;border-radius:18px}.brand-hero-wholesale-content{gap:12px}.brand-hero-wholesale-image{width:88px;height:88px;border-width:3px;padding:5px}.brand-hero-wholesale-text{min-width:0;text-align:center}.brand-hero-wholesale-title{font-size:1.45rem;margin-bottom:7px}.brand-hero-wholesale-subtitle{font-size:.86rem;line-height:1.65;margin-bottom:12px}.brand-hero-wholesale-features{justify-content:center;gap:7px}.brand-hero-wholesale-feature{padding:7px 10px;font-size:.73rem}.products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.product-card{border-radius:15px}.product-card .product-image{height:clamp(118px,35vw,158px);padding:7px}.product-card .product-body{padding:9px;gap:6px}.product-card .product-name{font-size:.82rem;min-height:2.7em}.product-card .product-price{font-size:.88rem}.discounts-section{border-radius:15px;padding:13px}}
+@media(max-width:360px){.products-grid{gap:7px}.product-card .product-body{padding:8px}.product-card .product-name{font-size:.77rem}}
+
   </style>
 </head>
 <body>
