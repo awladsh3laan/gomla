@@ -619,6 +619,22 @@
       .delivery-choice { flex-direction: column; }
     }
   </style>
+  <style>
+
+/* v7.1 — Checkout hierarchy and mobile form usability */
+.checkout-layout{grid-template-columns:minmax(0,1fr) minmax(310px,400px);gap:18px}
+.checkout-form-container,.checkout-summary{border-radius:20px}
+.checkout-section{padding:clamp(16px,2vw,24px)}
+.checkout-summary{box-shadow:0 12px 34px rgba(15,26,46,.08)}
+.checkout-summary .summary-header{padding:17px 20px}
+.checkout-summary .summary-items{max-height:340px}
+.checkout-summary .summary-details{padding:14px 18px}
+.checkout-header{border-radius:18px}
+@media(max-width:992px){.checkout-layout{grid-template-columns:minmax(0,1fr) minmax(280px,.8fr)}.checkout-summary{position:static;top:auto}}
+@media(max-width:768px){.checkout-header{padding:13px 14px;gap:9px;border-radius:16px}.checkout-header .header-icon{width:42px;height:42px}.checkout-header h1{font-size:1.2rem}.checkout-layout{display:flex;flex-direction:column;gap:12px}.checkout-form-container{width:100%;order:2;border-radius:17px}.checkout-summary{width:100%;order:1;position:static;top:auto;border-radius:17px}.checkout-summary .summary-header{padding:13px 15px}.checkout-summary .summary-items{max-height:220px;padding:8px 14px}.checkout-summary .summary-details{padding:12px 14px}.checkout-section{padding:15px 13px}.checkout-section .section-header{gap:8px;margin-bottom:13px}.checkout-section .section-header h2{font-size:.98rem}.form-row{grid-template-columns:minmax(0,1fr);gap:0}.form-group{margin-bottom:12px}.form-group input,.form-group select,.form-group textarea{min-height:46px;font-size:16px}.confirm-btn{width:100%;min-height:52px}.back-to-cart{width:100%;min-height:46px}.checkout-summary .summary-row{gap:10px}.checkout-summary .summary-row .label{font-size:.84rem}.checkout-summary .summary-row .value{font-size:.9rem}}
+@media(max-width:380px){.checkout-section{padding:13px 10px}.checkout-header h1{font-size:1.08rem}.checkout-summary .summary-items{max-height:190px}}
+
+  </style>
 </head>
 <body>
 
