@@ -336,6 +336,17 @@
       }
     }
   </style>
+  <style>
+
+/* v7.5 — Categories catalog */
+.categories-full-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:15px}
+.category-full-card{min-width:0;border-radius:17px;overflow:hidden}
+.category-image-wrap{aspect-ratio:1.25;overflow:hidden}
+@media(max-width:1000px){.categories-full-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:768px){.categories-full-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.category-full-card{border-radius:14px}.category-image-wrap{aspect-ratio:1}.title-content{padding:14px}}
+@media(max-width:380px){.categories-full-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
+  </style>
 </head>
 <body>
 
