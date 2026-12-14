@@ -11,6 +11,13 @@
 .tile:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
 @media(max-width:768px){.wrap{margin:12px auto;padding-inline:10px}.hero{padding:17px;border-radius:16px}.grid{grid-template-columns:1fr;gap:9px}.tile{display:grid;grid-template-columns:44px 1fr;gap:4px 10px;align-items:center;padding:13px}.tile i{grid-row:span 2;margin:0;font-size:1.3rem}.tile strong{font-size:.98rem}.tile small{font-size:.78rem}}
 
+  
+/* v7.8 — Cashier landing experience */
+.hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 16px 34px rgba(15,26,46,.15)}
+.tile{border:1px solid rgba(26,42,74,.08);background:linear-gradient(145deg,#fff,#fafbfd);box-shadow:0 8px 22px rgba(15,26,46,.055)}
+.tile:hover{transform:translateY(-3px);border-color:rgba(201,168,76,.55);box-shadow:0 14px 28px rgba(15,26,46,.1)}
+@media(max-width:768px){.tile{border-radius:14px;min-height:68px}}
+
   </style>
 </head><body><div id="header-placeholder"></div><main class="wrap"><section class="hero"><h1>لوحة الكاشير</h1><p id="cashierWelcome">مرحبًا بك في نقطة البيع.</p><p id="cashierBranch"></p></section><section class="grid"><a class="tile" href="/gomla/cashier/sales.html"><i class="fas fa-cash-register"></i><strong>نقطة البيع</strong><small>إنشاء فاتورة وبيع جديد</small></a><a class="tile" href="/gomla/cashier/inventory.html"><i class="fas fa-boxes"></i><strong>مخزون الفرع</strong><small>عرض الكميات المتاحة والاستلام</small></a><a class="tile" href="/gomla/cashier/sales.html"><i class="fas fa-history"></i><strong>مبيعات اليوم</strong><small>متابعة عمليات نقطة البيع</small></a></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // cashier/home.html v1.0 — صفحة توجيه للكاشير دون منح صلاحيات جديدة.
