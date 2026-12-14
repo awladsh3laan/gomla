@@ -1,10 +1,11 @@
 // ============================================================
-// 🧠 main.js — v8.6 (كامل ومنظم)
+// 🧠 main.js — v8.10 (كامل ومنظم)
 // 📌 الملف الموحد للدوال الأساسية
-// الإصدار: 8.6
+// الإصدار: 8.10
 // آخر تحديث: 2026-12-14
 // Phase 2: transaction-safe 3-hour reservation release; retail cart no longer trusts global stockQuantity.
 // Phase 3: atomic, idempotent delivery transitions and collection ledger.
+// Phase 3.1: delivery collection synchronizes order, invoice and customer debt atomically.
 // ============================================================
 
 // ============================================================
