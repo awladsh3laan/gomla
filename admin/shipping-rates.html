@@ -10,6 +10,14 @@
 .shipping-form>*{min-width:0}
 @media(max-width:768px){.shipping-wrap{margin:12px auto;padding-inline:10px}.shipping-form{grid-template-columns:1fr;gap:9px}.shipping-card{border-radius:14px}.shipping-card table{min-width:580px}.shipping-card{overflow-x:auto}}
 
+  
+/* v7.4 — Shipping rate editor */
+.hero{border:1px solid rgba(255,255,255,.14);border-bottom:3px solid var(--gold);box-shadow:0 14px 32px rgba(15,26,46,.15)}
+.panel{border:1px solid rgba(26,42,74,.08);border-radius:17px;box-shadow:0 8px 22px rgba(15,26,46,.05)}
+.row{border-bottom-color:rgba(26,42,74,.07)}
+input,select{border-radius:11px}
+@media(max-width:700px){.hero{border-radius:16px}.panel{border-radius:14px;padding:14px}}
+
   </style>
 </head><body><div id="header-placeholder"></div><main class="page"><section class="hero"><h1><i class="fas fa-truck"></i> أسعار الشحن</h1><p>تعديل تكلفة الشحن وحد الإعفاء حسب نوع المتجر والمنطقة. لا يتم إنشاء مناطق أو أسعار افتراضية تلقائيًا.</p></section><section class="panel"><div id="ratesList">جاري تحميل الأسعار...</div></section></main><div id="footer-placeholder"></div><div id="sidebar-placeholder"></div><div id="toast-container"></div><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="/gomla/assets/js/firebase-config.js"></script><script src="/gomla/assets/js/main.js"></script><script>
 // admin/shipping-rates.html v1.0 — تعديل المستندات الموجودة فقط مع الاحتفاظ بمفاتيح المتجر والمنطقة.
