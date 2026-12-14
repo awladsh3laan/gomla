@@ -1295,6 +1295,22 @@
       .inv-items-cards { display: none !important; }
     }
   </style>
+  <style>
+
+/* v7.6 — Customer invoices */
+.invoices-header{border-radius:20px}
+.financial-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.financial-card,.invoice-card{border-radius:16px}
+.payment-tabs-wrapper{overflow-x:auto;border-radius:15px}
+.invoices-list{display:flex;flex-direction:column;gap:10px}
+.invoice-card{padding:14px;min-width:0}
+.invoice-card-header{gap:9px;flex-wrap:wrap}
+.invoice-card-body{min-width:0}
+.invoice-card-footer{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.financial-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.invoices-header{padding:15px;border-radius:16px}.invoices-header-content{gap:10px;flex-wrap:wrap}.financial-stats{gap:8px}.financial-card{padding:11px}.payment-tabs-wrapper{padding:7px}.payment-tabs-wrapper>*{min-width:max-content}.invoice-card{padding:12px;border-radius:14px}.invoice-card-header{align-items:flex-start}.invoice-card-footer{display:grid;grid-template-columns:1fr 1fr}.invoice-card-footer .btn{width:100%;min-width:0}.inv-items-cards{grid-template-columns:1fr}.modal-content{width:min(100%,560px);max-height:calc(100dvh - 20px);overflow:auto;border-radius:18px}}
+
+  </style>
 </head>
 <body>
 
