@@ -1437,10 +1437,10 @@
       let backText = 'الصفحة الرئيسية';
 
       if (userType === ROLES.RETAIL) {
-        backUrl = '/gomla/customer-home.html';
+        backUrl = '/gomla/customer/home.html';
         backText = 'صفحتي';
       } else if (userType === ROLES.WHOLESALE) {
-        backUrl = '/gomla/trader-home.html';
+        backUrl = '/gomla/trader/home.html';
         backText = 'صفحة التاجر';
       } else if ([ROLES.SUPER, ROLES.ADMIN_PLUS, ROLES.ADMIN].includes(userType)) {
         backUrl = '/gomla/admin/orders.html';
