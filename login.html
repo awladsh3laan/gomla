@@ -1011,11 +1011,11 @@
         let redirect = null;
 
         if (role === ROLES.SUPER || role === ROLES.ADMIN_PLUS || role === ROLES.ADMIN) {
-          redirect = '/gomla/admin/home.html';
+          redirect = '/gomla/admin/dashboard.html';
         } else if (role === ROLES.WHOLESALE) {
-          redirect = '/gomla/trader-home.html';
+          redirect = '/gomla/trader/home.html';
         } else if (role === ROLES.RETAIL) {
-          redirect = '/gomla/customer-home.html';
+          redirect = '/gomla/customer/home.html';
         } else if (role === ROLES.CASHIER) {
           redirect = '/gomla/cashier/home.html';
         } else if (role === ROLES.DELIVERY) {
