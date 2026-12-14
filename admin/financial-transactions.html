@@ -2182,6 +2182,8 @@
               transaction.update(invoice.ref, {
                 paidAmount: invoice.paidAmount,
                 remainingAmount: invoice.remainingAmount,
+                paid: invoice.paidAmount,
+                remaining: invoice.remainingAmount,
                 paymentStatus: invoice.remainingAmount <= 0.009 ? 'paid' : 'partial',
                 status: invoice.remainingAmount <= 0.009 ? 'paid' : 'unpaid',
                 lastPaymentAt: serverNow,
