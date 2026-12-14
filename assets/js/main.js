@@ -1,9 +1,9 @@
 // ============================================================
-// 🧠 main.js — v8.11 (كامل ومنظم)
+// 🧠 main.js — v8.12 (Mobile app header + notification panels)
 // 📌 الملف الموحد للدوال الأساسية
-// الإصدار: 8.11
+// الإصدار: 8.12
 // آخر تحديث: 2026-12-14
-// UI: mobile brand header aligned with desktop; PWA manifest + safe service-worker registration.
+// UI: app-style mobile header, responsive notification panels, PWA manifest + safe service-worker registration.
 // Phase 2: transaction-safe 3-hour reservation release; retail cart no longer trusts global stockQuantity.
 // Phase 3: atomic, idempotent delivery transitions and collection ledger.
 // Phase 3.1: delivery collection synchronizes order, invoice and customer debt atomically.
@@ -1417,63 +1417,79 @@ async function loadNotifications() {
   }
 }
 
+// تحديث عداد الإشعارات في الهيدر المكتبي وهيدر التطبيق.
 async function updateNotificationBadge() {
   const n = await loadNotifications();
+  const count = n.length;
 
-  const b1 = document.getElementById('notification-badge');
-  const b2 = document.getElementById('mobile-notification-badge');
-
-  if (b1) {
-    b1.textContent = n.length;
-    b1.style.display = n.length > 0 ? 'inline-flex' : 'none';
-  }
-
-  if (b2) {
-    b2.textContent = n.length;
-    b2.style.display = n.length > 0 ? 'inline-flex' : 'none';
-  }
+  ['notification-badge', 'mobile-notification-badge'].forEach(id => {
+    const badge = document.getElementById(id);
+    if (!badge) return;
+    badge.textContent = count > 99 ? '99+' : String(count);
+    badge.style.display = count > 0 ? 'inline-flex' : 'none';
+  });
 }
 
+// ترميز النصوص القادمة من الإشعارات قبل إدراجها في HTML.
+function escapeNotificationHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+// رسم موحد للإشعارات مع الحفاظ على نفس مصدر البيانات والصلاحيات.
+function renderNotifications(dropdown, list) {
+  if (!dropdown) return;
+
+  const content = list.length
+    ? list.map(item => `
+        <button type="button" class="notification-item" onclick="markNotificationRead('${escapeNotificationHTML(item.id)}')">
+          <span class="notification-title">${escapeNotificationHTML(item.title || 'إشعار')}</span>
+          <span class="notification-body">${escapeNotificationHTML(item.body || item.message || '')}</span>
+          <span class="notification-time">${escapeNotificationHTML(formatDateTime(item.createdAt))}</span>
+        </button>
+      `).join('')
+    : `<div class="notification-empty"><i class="fas fa-bell-slash"></i><span>لا توجد إشعارات جديدة</span></div>`;
+
+  dropdown.innerHTML = `
+    <div class="notifications-panel-head">
+      <strong>الإشعارات</strong>
+      <button type="button" class="notifications-close" onclick="closeNotifications()" aria-label="إغلاق الإشعارات">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+    <div class="notifications-list">${content}</div>
+  `;
+}
+
+// فتح النافذة المناسبة حسب حجم الشاشة؛ الهاتف له نافذته المستقلة.
 function toggleNotifications() {
-  const dd = document.getElementById('notifications-dropdown');
-  if (!dd) {
-    return;
-  }
+  const mobile = isMobile();
+  const dropdown = document.getElementById(
+    mobile ? 'mobile-notifications-dropdown' : 'notifications-dropdown'
+  );
+  if (!dropdown) return;
 
-  const isShown = dd.classList.contains('show');
+  const shouldOpen = !dropdown.classList.contains('show');
+  closeNotifications();
 
-  document
-    .querySelectorAll('.notifications-dropdown')
-    .forEach(el => el.classList.remove('show'));
+  if (!shouldOpen) return;
 
-  if (!isShown) {
-    dd.classList.add('show');
+  dropdown.classList.add('show');
+  loadNotifications().then(list => {
+    if (dropdown.classList.contains('show')) renderNotifications(dropdown, list);
+  });
+}
 
-    loadNotifications().then(list => {
-      if (list.length === 0) {
-        dd.innerHTML =
-          '<div class="notification-empty">' +
-          '<i class="fas fa-bell-slash"></i> لا توجد إشعارات' +
-          '</div>';
-        return;
-      }
-
-      dd.innerHTML = list.map(n => `
-        <div class="notification-item" onclick="markNotificationRead('${n.id}')">
-          <div class="notification-title">${n.title || 'إشعار'}</div>
-          <div class="notification-body">${n.body || n.message || ''}</div>
-          <div class="notification-time">${formatDateTime(n.createdAt)}</div>
-        </div>
-      `).join('');
-    });
-  }
+function closeNotifications() {
+  document.querySelectorAll('.notifications-dropdown').forEach(dropdown => {
+    dropdown.classList.remove('show');
+  });
 }
 
 async function markNotificationRead(id) {
   const user = getCurrentUser();
-  if (!user) {
-    return;
-  }
+  if (!user || !id) return;
 
   const collection = user.type === 'admin'
     ? 'admin_notifications'
@@ -1481,9 +1497,11 @@ async function markNotificationRead(id) {
 
   try {
     await db.collection(collection).doc(id).update({ read: true });
-    updateNotificationBadge();
-    toggleNotifications();
-  } catch {}
+    closeNotifications();
+    await updateNotificationBadge();
+  } catch (error) {
+    console.warn('تعذر تحديث حالة الإشعار:', error);
+  }
 }
 
 // ============================================================
@@ -1943,35 +1961,40 @@ function loadMobileTopBar() {
   const user = getCurrentUser();
 
   p.innerHTML = `
-    <div class="mobile-top-bar-content">
-      <div class="mobile-top-bar-left">
-        <button class="top-bar-btn" onclick="openSearchModal()" title="بحث">
+    <div class="mobile-top-bar-content" dir="rtl">
+      <!-- ترتيب RTL: العلامة التجارية أقصى اليمين، ثم البحث وباقي الأدوات. -->
+      <div class="mobile-top-bar-brand">
+        <a href="/gomla/" class="mobile-logo" aria-label="العودة إلى الصفحة الرئيسية">
+          <img src="https://i.ibb.co/XZNXCc42/Picsart-26-09-08-05-57-16-385.png" alt="" onerror="this.style.display='none'">
+          <span>أولاد شعلان</span>
+        </a>
+      </div>
+      <div class="mobile-top-bar-actions">
+        <button class="top-bar-btn mobile-search-btn" onclick="openSearchModal()" title="بحث" aria-label="بحث">
           <i class="fas fa-search"></i>
         </button>
-      </div>
-      <div class="mobile-top-bar-center">
-        <a href="/gomla/" class="mobile-logo" aria-label="العودة إلى الصفحة الرئيسية"><img src="https://i.ibb.co/XZNXCc42/Picsart-26-09-08-05-57-16-385.png" alt="" onerror="this.style.display='none'"><span>أولاد شعلان</span></a>
-      </div>
-      <div class="mobile-top-bar-right">
-        <button class="top-bar-btn" onclick="toggleNotifications()" title="إشعارات">
-          <i class="fas fa-bell"></i>
-          <span class="badge-count" id="mobile-notification-badge">0</span>
-        </button>
+        <div class="mobile-notification-wrap">
+          <button class="top-bar-btn" onclick="toggleNotifications()" title="الإشعارات" aria-label="الإشعارات">
+            <i class="fas fa-bell"></i>
+            <span class="badge-count" id="mobile-notification-badge">0</span>
+          </button>
+          <div class="notifications-dropdown mobile-notifications-dropdown" id="mobile-notifications-dropdown" role="dialog" aria-label="الإشعارات"></div>
+        </div>
         ${user && user.type !== 'delivery' ? `
-          <button class="top-bar-btn" onclick="openCart()" title="السلة">
+          <button class="top-bar-btn" onclick="openCart()" title="السلة" aria-label="السلة">
             <i class="fas fa-shopping-cart"></i>
             <span class="badge-count" id="mobile-cart-badge">0</span>
           </button>
         ` : ''}
         ${user ? `
-          <button class="top-bar-btn avatar-btn" onclick="openProfile()" title="بياناتي">
-            <img src="${user.data.avatar || '/gomla/assets/images/default-avatar.png'}" alt="المستخدم">
+          <button class="top-bar-btn avatar-btn" onclick="openProfile()" title="بياناتي" aria-label="بياناتي">
+            <img src="${escapeNotificationHTML(user.data.avatar || '/gomla/assets/images/default-avatar.png')}" alt="المستخدم">
           </button>
-          <button class="top-bar-btn" onclick="logoutUser()" title="خروج">
+          <button class="top-bar-btn" onclick="logoutUser()" title="خروج" aria-label="خروج">
             <i class="fas fa-sign-out-alt"></i>
           </button>
         ` : `
-          <a href="/gomla/login.html" class="top-bar-btn" title="دخول">
+          <a href="/gomla/login.html" class="top-bar-btn" title="دخول" aria-label="دخول">
             <i class="fas fa-user"></i>
           </a>
         `}
