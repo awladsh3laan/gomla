@@ -373,10 +373,248 @@
       .pc-stock { font-size: 0.72rem; padding: 5px 6px; }
       .ph-stats { grid-template-columns: 1fr 1fr; gap: 6px; }
     }
+   
+/* ============================================================
+   📱 Product Management — Mobile Workspace v7.3
+   تنظيم صفحة إدارة المنتجات للهاتف دون تغيير تخطيط الكمبيوتر.
+   ============================================================ */
+.product-image-url-field {
+  margin-top: 12px;
+}
+.product-image-url-field > label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--navy);
+  font-size: .84rem;
+  font-weight: 800;
+}
+.product-image-url-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.product-image-url-control input {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 768px) {
+  .ph-header {
+    padding: 14px 13px;
+    margin-bottom: 12px;
+    border-radius: 16px;
+  }
+  .ph-header-inner {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ph-header-left {
+    min-width: 0;
+    gap: 10px;
+  }
+  .ph-header-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+  }
+  .ph-header h1 {
+    font-size: 1rem;
+  }
+  .ph-header-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .ph-header-actions .btn {
+    min-height: 38px;
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: .76rem;
+  }
+  .ph-tabs {
+    gap: 5px;
+    padding: 6px;
+    margin-bottom: 10px;
+    border-radius: 13px;
+  }
+  .ph-tab {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: .75rem;
+    white-space: nowrap;
+  }
+  .ph-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .ph-stat-card {
+    min-width: 0;
+    padding: 10px 8px;
+    border-radius: 13px;
+  }
+  .ph-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .ph-filters .ph-search {
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: 100%;
+  }
+  .ph-filters input,
+  .ph-filters select {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+  }
+  .pc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .pc-card {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 9px;
+    padding: 9px;
+    border-radius: 14px;
+  }
+  .pc-image-wrap {
+    width: 84px;
+    min-width: 84px;
+    height: 84px;
+    aspect-ratio: 1;
+    border-radius: 11px;
+  }
+  .pc-body {
+    min-width: 0;
+    padding: 2px 0;
+  }
+  .pc-title {
+    font-size: .84rem;
+    line-height: 1.4;
+  }
+  .pc-meta,
+  .pc-stock {
+    font-size: .72rem;
+  }
+  .pc-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(26,42,74,.08);
+  }
+  .pc-action-btn {
+    min-height: 35px;
+    padding: 6px 4px;
+    font-size: .72rem;
+    white-space: nowrap;
+  }
+  #productModal .modal-content,
+  #viewProductModal .modal-content,
+  #categoryModal .modal-content,
+  #brandModal .modal-content {
+    width: calc(100vw - 16px);
+    max-width: 560px;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top));
+    margin: calc(12px + env(safe-area-inset-top)) auto 12px;
+    border-radius: 17px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  #productModal .modal-header,
+  #viewProductModal .modal-header,
+  #categoryModal .modal-header,
+  #brandModal .modal-header {
+    flex: 0 0 auto;
+    padding: 12px 14px;
+    background: rgba(26,42,74,.96);
+    color: #fff;
+  }
+  #productModal .modal-body,
+  #viewProductModal .modal-body,
+  #categoryModal .modal-body,
+  #brandModal .modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+  #productModal .modal-actions,
+  #categoryModal .modal-actions,
+  #brandModal .modal-actions {
+    position: sticky;
+    bottom: 0;
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.94);
+    border-top: 1px solid rgba(26,42,74,.1);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  #productModal .form-section {
+    padding: 11px;
+    margin-bottom: 10px;
+    border-radius: 13px;
+  }
+  #productModal .form-section h4 {
+    font-size: .88rem;
+    margin-bottom: 10px;
+  }
+  #productModal .image-upload-area {
+    min-height: 112px;
+    padding: 12px;
+    border-radius: 13px;
+  }
+  #productModal .preview-image {
+    max-width: 116px;
+    max-height: 116px;
+    object-fit: contain;
+  }
+  .product-image-url-control {
+    align-items: stretch;
+  }
+  .product-image-url-control .btn {
+    min-width: 76px;
+    white-space: nowrap;
+  }
+  #productModal .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 420px) {
+  .ph-header-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pc-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .pc-image-wrap {
+    width: 72px;
+    min-width: 72px;
+    height: 72px;
+  }
+  .pc-actions {
+    gap: 5px;
+  }
+  .pc-action-btn {
+    font-size: .68rem;
+  }
+}
+
   </style>
   <style>
 
-/* v7.2 — Product management workspace */
+/* v7.3 — Product management workspace + mobile image URL control */
 .ph-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .ph-filters{gap:9px;padding:13px;border-radius:16px}
 .ph-filters input,.ph-filters select{min-width:140px;max-width:100%;flex:1 1 150px}
@@ -788,7 +1026,7 @@
         });
       });
 
-      console.log('✅ products.html v3.2 ready — role:', pageState.role);
+      console.log('✅ products.html v3.3 ready — role:', pageState.role);
 
     } catch (err) {
       console.error('Init error:', err);
@@ -1299,7 +1537,13 @@
           </div>
           <input type="file" id="productImageInput" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'product')">
         </div>
-        <input type="hidden" id="productImageUrlInput" value="${productImageUrl || ''}">
+        <div class="product-image-url-field">
+          <label for="productImageUrlInput"><i class="fas fa-link"></i> أو أضف رابط صورة المنتج</label>
+          <div class="product-image-url-control">
+            <input type="url" id="productImageUrlInput" value="${productImageUrl || ''}" placeholder="https://example.com/product-image.jpg" onchange="setImageFromUrl('product')" dir="ltr">
+            <button type="button" class="btn btn-outline btn-sm" onclick="setImageFromUrl('product')"><i class="fas fa-eye"></i> معاينة</button>
+          </div>
+        </div>
       </div>
 
       <div class="form-section">
@@ -1429,7 +1673,13 @@
           </div>
           <input type="file" id="productImageInput" accept="image/*" style="display:none;" onchange="handleImageUpload(event, 'product')">
         </div>
-        <input type="hidden" id="productImageUrlInput" value="${productImageUrl || ''}">
+        <div class="product-image-url-field">
+          <label for="productImageUrlInput"><i class="fas fa-link"></i> أو أضف رابط صورة المنتج</label>
+          <div class="product-image-url-control">
+            <input type="url" id="productImageUrlInput" value="${productImageUrl || ''}" placeholder="https://example.com/product-image.jpg" onchange="setImageFromUrl('product')" dir="ltr">
+            <button type="button" class="btn btn-outline btn-sm" onclick="setImageFromUrl('product')"><i class="fas fa-eye"></i> معاينة</button>
+          </div>
+        </div>
       </div>
 
       <div class="form-section">
