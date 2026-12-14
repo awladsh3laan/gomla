@@ -10,6 +10,16 @@
   <style>
     .exp-wrap{max-width:1100px;margin:24px auto;padding:0 16px}.exp-head{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;padding:22px;border-radius:16px;border-bottom:4px solid var(--gold);margin-bottom:18px}.exp-card{background:#fff;padding:18px;border:1px solid var(--gray-200);border-radius:12px;margin-bottom:16px}.exp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.exp-form label{display:block;font-weight:800;font-size:.85rem;margin-bottom:5px}.exp-form input,.exp-form select,.exp-form textarea{width:100%;padding:10px;border:1px solid var(--gray-300);border-radius:8px;font:inherit}.exp-form textarea{min-height:42px}.exp-list{background:#fff;border:1px solid var(--gray-200);border-radius:12px;overflow:hidden}.exp-row{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr 1fr;gap:10px;padding:12px;border-bottom:1px solid var(--gray-100);font-size:.86rem}.exp-row.head{background:var(--gray-50);font-weight:900}@media(max-width:650px){.exp-row{grid-template-columns:1fr 1fr}.exp-row.head{display:none}}
   </style>
+  <style>
+
+/* v7.3 — Expenses page */
+.exp-wrap{width:min(1100px,100%);margin:18px auto;padding-inline:clamp(10px,2vw,18px)}
+.exp-card,.exp-list{border-radius:16px}
+.exp-form{gap:11px}
+.exp-form input,.exp-form select,.exp-form textarea{min-width:0;width:100%}
+@media(max-width:650px){.exp-wrap{margin:12px auto;padding-inline:10px}.exp-card{padding:14px;border-radius:15px}.exp-form{grid-template-columns:1fr;gap:9px}.exp-list{overflow-x:auto}.exp-list table{min-width:620px}}
+
+  </style>
 </head>
 <body>
   <div id="header-placeholder"></div>
