@@ -1115,7 +1115,7 @@
             </div>
             <h3>لا توجد إشعارات</h3>
             <p>عندما يحدث شيء جديد، ستظهر الإشعارات هنا.</p>
-            <a href="${isAdminUser ? '/gomla/admin/home.html' : (userRole === ROLES.WHOLESALE ? '/gomla/trader-home.html' : '/gomla/customer-home.html')}" class="btn-shop">
+            <a href="${isAdminUser ? '/gomla/admin/dashboard.html' : (userRole === ROLES.WHOLESALE ? '/gomla/trader/home.html' : '/gomla/customer/home.html')}" class="btn-shop">
               <i class="fas fa-home"></i> العودة للرئيسية
             </a>
           </div>
