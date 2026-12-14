@@ -676,6 +676,26 @@
       .tk-status-tab .tab-count { display: inline-block; }
     }
   </style>
+  <style>
+
+/* v7.9 — Admin support desk */
+.tk-header{border-radius:19px}
+.tk-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tk-filter-bar{border-radius:15px;gap:9px;flex-wrap:wrap}
+.tk-tabs-wrapper{overflow-x:auto;border-radius:15px}
+.tk-status-tabs{display:flex;gap:7px;width:max-content;max-width:100%}
+.tk-status-tab{flex:0 0 auto;min-height:42px;border-radius:11px}
+.tk-list{display:flex;flex-direction:column;gap:10px}
+.tk-card{border-radius:16px;padding:14px;min-width:0}
+.tk-card-header{gap:8px;flex-wrap:wrap}
+.tk-card-footer{display:flex;gap:8px;flex-wrap:wrap}
+.tk-actions-bar{display:flex;gap:8px;flex-wrap:wrap}
+.tk-action-btn{min-height:40px;border-radius:10px}
+@media(max-width:900px){.tk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.tk-header{padding:15px;border-radius:16px}.tk-stats{gap:8px}.tk-stat-card{padding:11px}.tk-filter-bar{display:grid;grid-template-columns:1fr 1fr;padding:10px}.tk-filter-bar input,.tk-filter-bar select{min-width:0;width:100%}.tk-tabs-wrapper{padding:7px}.tk-card{padding:12px;border-radius:14px}.tk-card-footer,.tk-actions-bar{display:grid;grid-template-columns:1fr 1fr}.tk-action-btn{width:100%;min-width:0}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}.tk-modal-section-title{font-size:.9rem}}
+@media(max-width:360px){.tk-filter-bar,.tk-card-footer,.tk-actions-bar{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
