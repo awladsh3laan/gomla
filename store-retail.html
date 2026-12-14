@@ -598,6 +598,26 @@
       }
     }
   </style>
+  <style>
+
+/* v7.1 — Storefront layout refinement (retail) */
+.products-section,.categories-section{margin-block:clamp(18px,3vw,30px)}
+.products-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.categories-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.product-card{min-width:0;border-radius:18px;border:1px solid rgba(26,42,74,.08);overflow:hidden}
+.product-card .product-image{height:clamp(150px,17vw,210px);object-fit:contain;padding:12px;background:linear-gradient(180deg,#f8fafc,#fff)}
+.product-card .product-body{padding:13px;gap:7px}
+.product-card .product-name{font-size:.96rem;line-height:1.55;min-height:3em}
+.product-card .product-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.product-card .btn{min-height:42px}
+.category-card{min-width:0;padding:16px 10px;border-radius:16px}
+.category-card img{width:clamp(52px,5vw,72px);height:clamp(52px,5vw,72px)}
+.brand-hero{border-radius:24px}
+@media(max-width:1100px){.products-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.categories-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:768px){.products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.categories-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.product-card .product-image{height:clamp(118px,34vw,160px);padding:8px}.product-card .product-body{padding:10px;gap:6px}.product-card .product-name{font-size:.88rem;min-height:2.8em}.product-card .product-price{font-size:.88rem}.category-card{padding:12px 6px}.category-card h4{font-size:.82rem}.category-card span{font-size:.7rem}.brand-hero{padding:26px 14px;margin-bottom:18px;border-radius:18px}.brand-hero-title{font-size:clamp(1.5rem,7vw,2rem)}}
+@media(max-width:380px){.products-grid{gap:8px}.product-card .product-body{padding:8px}.product-card .product-image{height:118px}.product-card .product-name{font-size:.82rem}.categories-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  </style>
 </head>
 <body>
 
