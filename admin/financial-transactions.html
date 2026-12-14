@@ -1179,6 +1179,24 @@
       .status-tab .tab-count { display: inline-block; }
     }
   </style>
+  <style>
+
+/* v7.8 — Financial notifications review */
+.ft-header{border-radius:19px}
+.ft-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.filter-bar{border-radius:15px;gap:9px;flex-wrap:wrap}
+.status-tabs-wrapper{overflow-x:auto;border-radius:15px}
+.status-tabs{display:flex;gap:7px;width:max-content;max-width:100%}
+.status-tab{flex:0 0 auto;min-height:42px;border-radius:11px}
+.reports-list{display:flex;flex-direction:column;gap:10px}
+.report-card{border-radius:16px;padding:14px;min-width:0}
+.report-card-header{gap:8px;flex-wrap:wrap}
+.report-card-footer{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.ft-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.ft-header{padding:15px;border-radius:16px}.ft-stats{gap:8px}.ft-stat-card{padding:11px}.filter-bar{display:grid;grid-template-columns:1fr 1fr;padding:10px}.filter-bar input,.filter-bar select{min-width:0;width:100%}.status-tabs-wrapper{padding:7px}.report-card{padding:12px;border-radius:14px}.report-card-footer{display:grid;grid-template-columns:1fr 1fr}.report-card-footer .btn{width:100%;min-width:0}.details-grid{grid-template-columns:1fr}.modal-content{width:100%;max-height:92dvh;overflow:auto;border-radius:18px}.action-modal-actions{display:grid;grid-template-columns:1fr}}
+@media(max-width:360px){.filter-bar,.report-card-footer{grid-template-columns:1fr}}
+
+  </style>
 </head>
 <body>
 
